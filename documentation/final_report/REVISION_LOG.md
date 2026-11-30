@@ -1,6 +1,28 @@
 # Final Revision Log (V3): Response to the Second Review (24B-V2, 25.8/30)
 
-## Latest addition: pre-registered real-network study (study 3)
+## Final polish (no new experiments)
+
+1. **88 % vs 96 % resolved.** Both numbers measure the same comparison: the MILP with predicted links (C) against the same MILP on
+   known links only (C-obs). 88 % is study 1 and 96 % is study 2. The abstract and results now name the comparison and the study each
+   time. The separate 88 % in H5 (C-obs vs no intervention) is labelled as a different comparison.
+2. **Equations checked in the rendered PDF.**
+   - The indicator in Eq. (1) rendered as a wrong glyph; it now uses a bold 1.
+   - The exposure formula and decision rule broke across lines; they are now displayed Eqs. (2)–(3).
+   - Date ranges use "to" instead of "..".
+   - Every negative number in the prose and in Tables V–VI now uses a true minus sign.
+3. **Statistics table (Table IV) rewritten for readability.**
+   - Consistent decimals, true minus signs and full severity labels.
+   - The sign convention is stated in the caption.
+   - The column is renamed "2nd cheaper", and values that round to zero print as 0.00.
+4. **Simulated vs real evidence made explicit.**
+   - The abstract ends by stating that all costs are simulated.
+   - A "Two kinds of evidence" paragraph opens the Results.
+   - Every result heading says "simulated" or "real data".
+   - Table VII labels each study "Sim 1", "Sim 2" or "Real".
+5. **Verified at the submission commit:** 118/118 audit, 73/73 checks and 35/35 tests pass locally. A fresh anonymous clone of the public
+   repository is checked after the push.
+
+## Earlier addition: pre-registered real-network study (study 3)
 
 - **Why:** the remaining technical-quality weakness was that no network-level claim had been tested on real data.
 - **Design:** pre-registered in `documentation/robustness/PREREGISTRATION_REAL.md` (commit ef7f316, together with the analysis code, before

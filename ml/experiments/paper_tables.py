@@ -181,19 +181,37 @@ def stats_table():
     st = json.loads((EXPERIMENTS / "statistics.json").read_text())
     e1, e3 = st["exp1"]["paired"], st["exp3"]["delta_auc_xgb_minus_mode"]
     pf = lambda p: "$<$0.001" if p < 0.001 else f"{p:.3f}"  # noqa: E731
-    L = lambda v: f"{v / 1e5:+.2f}" if abs(v) < 1e6 else f"{v / 1e5:+.1f}"  # noqa: E731
-    Lc = lambda c: f"[{c[0] / 1e5:.3f}, {c[1] / 1e5:.3f}]" if max(abs(c[0]), abs(c[1])) < 1e5 else f"[{c[0] / 1e5:.2f}, {c[1] / 1e5:.2f}]" if max(abs(c[0]), abs(c[1])) < 1e6 else f"[{c[0] / 1e5:.1f}, {c[1] / 1e5:.1f}]"  # noqa: E731
-    rows = [r"\multicolumn{8}{@{}l}{\textit{Models: bootstrap, $B$=1,000, two-sided}}\\",
-            f"E1 & LR$-$XGB, ROC-AUC & {e1['ROC-AUC LR - XGB']['mean']:+.3f} & [{e1['ROC-AUC LR - XGB']['ci'][0]:.3f}, {e1['ROC-AUC LR - XGB']['ci'][1]:.3f}] & -- & -- & {pf(e1['ROC-AUC LR - XGB']['p'])} & --\\\\",
-            f"E1 & LR$-$XGB, PR-AUC & {e1['PR-AUC LR - XGB']['mean']:+.3f} & [{e1['PR-AUC LR - XGB']['ci'][0]:.3f}, {e1['PR-AUC LR - XGB']['ci'][1]:.3f}] & -- & -- & {pf(e1['PR-AUC LR - XGB']['p'])} & --\\\\",
-            f"E1 & ECE, raw$-$Platt & {e1['ECE raw - Platt (XGB)']['mean']:+.4f} & [{e1['ECE raw - Platt (XGB)']['ci'][0]:.3f}, {e1['ECE raw - Platt (XGB)']['ci'][1]:.3f}] & -- & -- & {pf(e1['ECE raw - Platt (XGB)']['p'])} & --\\\\",
-            f"E3 & XGB$-$mode, AUC & {e3['mean']:+.3f} & [{e3['ci'][0]:.3f}, {e3['ci'][1]:.3f}] & -- & -- & {pf(e3['p'])} & --\\\\",
-            r"\midrule\multicolumn{8}{@{}l}{\textit{Policies: saving in INR lakh; two-sided Wilcoxon}}\\"]
+
+    def num(v, d, sign=True):
+        """Consistent decimals and a true minus sign; values that round to zero print as 0."""
+        if round(abs(v), d) == 0:
+            return f"{0:.{d}f}"
+        t = f"{abs(v):.{d}f}"
+        return ("$-$" if v < 0 else ("$+$" if sign else "")) + t
+
+    ci = lambda c, d: f"[{num(c[0], d, False)}, {num(c[1], d, False)}]"  # noqa: E731
+    rows = [r"\multicolumn{7}{@{}l}{\textit{Models (difference of first minus second; bootstrap, $B$=1,000)}}\\"]
+    for lab, key, d in [("E1 AUC: LR$-$XGB", "ROC-AUC LR - XGB", 3), ("E1 PR-AUC: LR$-$XGB", "PR-AUC LR - XGB", 3),
+                        ("E1 ECE: raw$-$Platt", "ECE raw - Platt (XGB)", 4)]:
+        r = e1[key]
+        rows.append(f"{lab} & {num(r['mean'], d)} & {ci(r['ci'], d)} & -- & -- & {pf(r['p'])} & --\\\\")
+    rows.append(f"E3 AUC: XGB$-$mode & {num(e3['mean'], 3)} & {ci(e3['ci'], 3)} & -- & -- & {pf(e3['p'])} & --\\\\")
+    rows.append(r"\midrule\multicolumn{7}{@{}l}{\textit{Policies (saving in INR lakh = cost of first $-$ cost of second; Wilcoxon)}}\\")
+    last = None
     for r in st["scenarios"]:
-        rows.append(f"{r['severity'][:3]}. & {r['comparison'].replace(' vs ', ' vs.\\ ')} & {L(r['mean_saving'])} & {Lc(r['ci'])} & {L(r['median'])} & {100 * r['share_second_cheaper']:.0f} & {pf(r['p_raw'])} & {pf(r['p_holm'])}\\\\")
-    tex = (r"""\begin{table}[t]\centering\caption{Statistical tests. E1: bootstrap over 500 suppliers; E3: over 16,840 orders. Policies: saving = impact(first)$-$impact(second) over 500 CRN pairs, Holm over 9; CI of the mean; Med.\ = median; Win = \% of replications where the second policy is cheaper.}\label{tab:stats}
-\scriptsize\setlength{\tabcolsep}{1.2pt}\begin{tabular}{@{}llrcrrrr@{}}\toprule
- & Comparison & Mean & 95\% CI & Med. & Win\% & $p$ & $p_{\mathrm{Holm}}$\\\midrule
+        sev = r["severity"]
+        d = 2 if sev == "Mild" else 1
+        sab = {"Mild": "Mild", "Moderate": "Mod.", "Severe": "Sev."}[sev]
+        lab = (sab + ": " if sev != last else r"\phantom{" + sab + ": }") + r["comparison"].replace(" vs ", r" vs.\ ")
+        last = sev
+        rows.append(f"{lab} & {num(r['mean_saving'] / 1e5, d)} & {ci([c / 1e5 for c in r['ci']], d)} & {num(r['median'] / 1e5, d)} & "
+                    f"{100 * r['share_second_cheaper']:.0f} & {pf(r['p_raw'])} & {pf(r['p_holm'])}\\\\")
+        if sev != "Severe" and r is not st["scenarios"][-1] and st["scenarios"][st["scenarios"].index(r) + 1]["severity"] != sev:
+            rows.append(r"\addlinespace[1pt]")
+    tex = (r"""\begin{table}[t]\centering\caption{Statistical tests. Models: bootstrap over suppliers (E1) or orders (E3). Policies: 500 paired replications; positive saving = \emph{second} policy cheaper; 2nd cheaper = \% of replications; Wilcoxon $p$, Holm over 9 tests.}\label{tab:stats}
+\scriptsize\setlength{\tabcolsep}{1.1pt}\begin{tabular}{@{}lrcrrrr@{}}\toprule
+Comparison & Mean & 95\,\% CI & Median & 2nd & $p$ & $p_{\mathrm{Holm}}$\\
+ & & & & cheaper & & \\\midrule
 """ + "\n".join(rows) + r"""
 \bottomrule\end{tabular}\end{table}""")
     (OUT / "stats.tex").write_text(tex)
@@ -255,8 +273,8 @@ def sens_table():
             rows.append(f"{lab} & {cr(sev(lo))} / {cr(sev(hi))} & {lk(mil(lo))} / {lk(mil(hi))}\\\\")
     best_sev = set(d.xs("Severe", level="severity").best)
     best_mild = set(d.xs("Mild", level="severity").best)
-    tex = (r"""\begin{table}[t]\centering\caption{One-at-a-time sensitivity (200 CRN replications per cell). Saving A$-$C = impact(A)$-$impact(C): positive means optimisation (C) is cheaper. Severe in INR crore, mild in INR lakh; each factor shows its low / high setting. The cheapest policy was """ +
-           ("/".join(sorted(best_sev))) + r" for severe and " + ("/".join(sorted(best_mild))) + r""" for mild shocks in every row (ties go to A). Known-link rows change what B and C know, not the true network. $^\dagger$Changes the random stream; compare within the row. 95\% CIs for every cell: \texttt{experiments/robustness/sensitivity.csv}.}\label{tab:sens}
+    tex = (r"""\begin{table}[t]\centering\caption{One-at-a-time sensitivity (200 CRN replications per cell). Saving A$-$C $>$0: C cheaper (severe in INR crore, mild in lakh); low / high setting per factor. The cheapest policy was """ +
+           ("/".join(sorted(best_sev))) + r" for severe and " + ("/".join(sorted(best_mild))) + r""" for mild shocks in every row. $^\dagger$Changes the random stream; compare within the row. 95\% CIs for every cell: \texttt{experiments/robustness/sensitivity.csv}.}\label{tab:sens}
 \scriptsize\setlength{\tabcolsep}{2.4pt}\begin{tabular}{@{}lcc@{}}\toprule
 Factor: low / high setting & Severe A$-$C, Cr & Mild A$-$C, L\\\midrule
 """ + "\n".join(rows) + r"""
@@ -389,7 +407,7 @@ Policy & Best\% & Excess & Tail\% & Save\% & Win\% & Tail\%\\\midrule
             f"Cost change of D1 & {d1b:+.1f}\\% & {w['d1_vs_monitor_pct_median']:+.1f}\\% (median)\\\\",
             f"Worlds where D1 is cheaper & -- & {100 * w['d1_better_share']:.0f}\\%\\\\",
             f"Perfect-foresight bound below D1 & {100 * (a['d1_policy'] - a['d1_oracle']) / a['d1_oracle']:.0f}\\% & {w['d1_gap_to_oracle_pct_median']:.0f}\\% (median)\\\\"]
-    tex = (r"""\begin{table}[t]\centering\caption{Prediction-to-action audit: base network (seed 42) and median over the 24 worlds. The simulator draws alternates' failures from the same calibrated risk, so under-prediction is tested separately by the $\times$0.5/$\times$2 risk rows of Table~\ref{tab:sens}.}\label{tab:audit}
+    tex = (r"""\begin{table}[t]\centering\caption{Prediction-to-action audit: base network (seed 42) and median over the 24 worlds (simulated).}\label{tab:audit}
 \scriptsize\setlength{\tabcolsep}{2pt}\begin{tabular}{@{}lll@{}}\toprule
 Audit item & Base network & 24 worlds\\\midrule
 """ + "\n".join(rows) + r"""
@@ -421,25 +439,25 @@ def confirmation():
     s1 = json.loads((EXPERIMENTS / "multiworld" / "summary.json").read_text())
     pc = lambda v: f"{100 * v:.0f}\\%"  # noqa: E731
     verdict = lambda ok, yes="confirmed": r"\textbf{" + yes + "}" if ok else "not supported"  # noqa: E731
-    rows = [f"1 & R50 meets criterion & $\\ge$80\\% & {pc(s1['joint']['criterion_share'])} & {verdict(s1['joint']['criterion_met'])}\\\\",
+    rows = [f"Sim 1 & R50 meets criterion & $\\ge$80\\% & {pc(s1['joint']['criterion_share'])} & {verdict(s1['joint']['criterion_met'])}\\\\",
             r"\midrule",
-            f"2 & H5 C-obs beats A (cost / CVaR) & $\\ge$75\\% & {pc(c['H5']['cobs_cheaper_than_A'])} / {pc(c['H5']['cobs_lower_cvar_than_A'])} & {verdict(c['H5']['passed'])}\\\\",
-            f"2 & H6 verified links beat C-obs (500/100) & $\\ge$60\\% & {pc(c['H6']['ver500_cheaper_than_cobs'])} / {pc(c['H6']['ver100_cheaper_than_cobs'])} & {verdict(c['H6']['passed'])}\\\\",
-            f"2 & H7 unverified links cost more & $\\ge$60\\% & {pc(c['H7']['C_costlier_than_cobs'])} & {verdict(c['H7']['passed'], 'replicated')}\\\\",
-            f"2 & H8 R-obs meets criterion & $\\ge$80\\% & {pc(c['H8_R-obs']['criterion_share'])} & {verdict(c['H8_R-obs']['passed'])}\\\\",
-            f"2 & H8 R-ver meets criterion & $\\ge$80\\% & {pc(c['H8_R-ver']['criterion_share'])} & {verdict(c['H8_R-ver']['passed'])}\\\\"]
+            f"Sim 2 & H5 C-obs beats A (cost / CVaR) & $\\ge$75\\% & {pc(c['H5']['cobs_cheaper_than_A'])} / {pc(c['H5']['cobs_lower_cvar_than_A'])} & {verdict(c['H5']['passed'])}\\\\",
+            f"Sim 2 & H6 verified links beat C-obs$^\\ddagger$ & $\\ge$60\\% & {pc(c['H6']['ver500_cheaper_than_cobs'])} / {pc(c['H6']['ver100_cheaper_than_cobs'])} & {verdict(c['H6']['passed'])}\\\\",
+            f"Sim 2 & H7 unverified links cost more & $\\ge$60\\% & {pc(c['H7']['C_costlier_than_cobs'])} & {verdict(c['H7']['passed'], 'replicated')}\\\\",
+            f"Sim 2 & H8 R-obs meets criterion & $\\ge$80\\% & {pc(c['H8_R-obs']['criterion_share'])} & {verdict(c['H8_R-obs']['passed'])}\\\\",
+            f"Sim 2 & H8 R-ver meets criterion & $\\ge$80\\% & {pc(c['H8_R-ver']['criterion_share'])} & {verdict(c['H8_R-ver']['passed'])}\\\\"]
     rv = EXPERIMENTS / "real_validation" / "summary.json"
     r = json.loads(rv.read_text()) if rv.exists() else None
     if r:
         h9, h10, h11 = r["H9"], r["H10"], r["H11"]
         p9 = h9["scores"]["production_corr"]
         rows += [r"\midrule",
-                 f"3 & H9 hidden links found from data & AUC$\\ge$.65 & {p9['roc_auc']:.2f} [{p9['ci95'][0]:.2f},{p9['ci95'][1]:.2f}] & {verdict(h9['passed'])}\\\\",
-                 f"3 & H10 neighbours aid forecast & gain$>$0$^\\dagger$ & ${h10['gain']:+.3f}$ & {verdict(h10['passed'])}\\\\",
-                 f"3 & H11 predicted links recover gain & $\\ge$50\\% & no gain & {verdict(h11['passed'])}\\\\"]
-    tex = (r"""\begin{table}[t]\centering\caption{All pre-registered tests (severe shock unless stated). Studies 1--2: synthetic (seeds 1001--1024; 2001--2024, new joint draws); result = share of worlds; criterion = within 2\,\% of the best expected cost and CVaR$_{95}$ below A. Study 3: \emph{real} SupplyGraph network. $^\dagger$CI excludes 0 and beats 95\% of degree-preserving rewirings. Hypotheses and thresholds were committed before each run.}\label{tab:prereg}
-\scriptsize\setlength{\tabcolsep}{2.4pt}\begin{tabular}{@{}cllll@{}}\toprule
-St. & Hypothesis & Pass if & Result & Verdict\\\midrule
+                 f"Real & H9 hidden links found & AUC$\\ge$0.65 & {p9['roc_auc']:.2f} [{p9['ci95'][0]:.2f}, {p9['ci95'][1]:.2f}] & {verdict(h9['passed'])}\\\\",
+                 f"Real & H10 neighbours aid forecast & gain$>$0$^\\dagger$ & ${h10['gain']:+.3f}$ & {verdict(h10['passed'])}\\\\",
+                 f"Real & H11 predicted links recover gain & $\\ge$50\\% & no gain & {verdict(h11['passed'])}\\\\"]
+    tex = (r"""\begin{table}[t]\centering\caption{All pre-registered tests (severe shock unless stated). Sim = simulated synthetic networks, result = share of networks; criterion = within 2\,\% of the best expected cost and CVaR$_{95}$ below A. Real = SupplyGraph (no costs). $^\ddagger$Top 500 / top 100 checked. $^\dagger$CI excludes 0 and beats 95\% of degree-preserving rewirings. Hypotheses and thresholds were committed before each run.}\label{tab:prereg}
+\scriptsize\setlength{\tabcolsep}{1.4pt}\begin{tabular}{@{}lllll@{}}\toprule
+Study & Hypothesis & Pass if & Result & Verdict\\\midrule
 """ + "\n".join(rows) + r"""
 \bottomrule\end{tabular}\end{table}""")
     (OUT / "prereg.tex").write_text(tex)
@@ -464,6 +482,22 @@ St. & Hypothesis & Pass if & Result & Verdict\\\midrule
         f.write("".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in m.items()))
 
 
+def typeset_minus():
+    """Replace hyphen-minus before a number with a true minus sign in prose macros and in the sensitivity/audit tables."""
+    import re
+    pat = re.compile(r"(?<![\w$\-\[])-(?=\d|\.\d)")
+    nb = OUT / "numbers.tex"
+    lines = []
+    for ln in nb.read_text().splitlines():
+        m = re.match(r"(\\newcommand\{\\\w+\}\{)(.*)(\})$", ln)
+        lines.append(m.group(1) + pat.sub(r"\\ensuremath{-}", m.group(2)) + m.group(3) if m else ln)
+    nb.write_text("\n".join(lines) + "\n")
+    for name in ("sens.tex", "audit.tex"):
+        f = OUT / name
+        if f.exists():
+            f.write_text(pat.sub("$-$", f.read_text()))
+
+
 if __name__ == "__main__":
     macros()
     stats_macros()
@@ -477,4 +511,5 @@ if __name__ == "__main__":
     graph()
     exp3()
     scen()
+    typeset_minus()
     print("tables written to", OUT)

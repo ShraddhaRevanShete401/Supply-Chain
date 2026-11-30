@@ -37,11 +37,13 @@ A fast-moving consumer goods (FMCG) manufacturer of chocolate and malt beverages
 they share. We test whether predicted hidden links improve recovery decisions, using a documented synthetic supply network, a mixed-integer
 linear program (MILP) for recovery and two real datasets for component checks. In the base network, optimisation with predicted links cut a
 severe cocoa-trader outage from \SevA{} to \SevC{} crore Indian rupees (INR) of simulated impact. Two pre-registered studies on 48 independently generated networks with jointly varied parameters overturned that attribution:
-unverified predicted links raised severe-shock cost in \CfHseven\,\% of new networks. They confirmed instead that the MILP using only
-\emph{known} links beats no intervention under severe shocks (cheaper in \CfHfiveA\,\%, lower tail cost in \CfHfiveB\,\% of networks).
+adding unverified predicted links raised the MILP's severe-shock cost, relative to the same MILP on known links only, in \MwVplNeg\,\%
+(study 1) and \CfHseven\,\% (study 2) of the networks. Study 2 confirmed instead that the MILP using only \emph{known} links beats no
+intervention under severe shocks (cheaper in \CfHfiveA\,\%, lower tail cost in \CfHfiveB\,\% of its networks).
 Verifying predicted links added no value, and no severity rule met the strict pre-set criterion. A third pre-registered study on the
 \emph{real} SupplyGraph FMCG network found that hidden shared-plant links can be recovered from production data alone (ROC-AUC \RvAuc),
-but that neighbours' shortfalls did not improve 7-day shortfall forecasts. All INR figures are simulated.
+but that neighbours' shortfalls did not improve 7-day shortfall forecasts. All costs and savings are simulated on synthetic networks; the
+real data validate prediction and link recovery, not savings.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -116,10 +118,10 @@ links are visible with probability 0.45/0.15 (461 of 1,500 observed); hazards in
 \subsection{Risk Prediction (RQ1) and Link Prediction (RQ2, RQ3)}
 At $t$ = 00:00 on the first of each month, the label is
 \begin{equation}\label{eq:label}
-y_i(t)=\mathbb{1}\big[\exists e:\ s_e\in(t,t+30\mathrm{d}],\ \ell_e\ge0.25,\ d_e\ge3\big],
+y_i(t)=\mathbf{1}\big[\exists e:\ s_e\in(t,t+30\mathrm{d}],\ \ell_e\ge0.25,\ d_e\ge3\big],
 \end{equation}
 for event start $s_e$, capacity loss $\ell_e$ and duration $d_e$. The 25 features use only information before $t$ and \emph{observed} links.
-Splits: train 2024-04..2025-02 (5,500 supplier-months), one-month embargo, calibration 2025-04..06 (1,500), test 2025-07..12 (\TestRows).
+Splits: train 2024-04 to 2025-02 (5,500 supplier-months), one-month embargo, calibration 2025-04 to 06 (1,500), test 2025-07 to 12 (\TestRows).
 Logistic regression (LR), a decision tree, a random forest and XGBoost~\cite{chen2016} are compared by ROC-AUC, PR-AUC (areas under the ROC
 and precision--recall curves), Brier score and ECE; Platt~\cite{platt1999} and isotonic~\cite{zadrozny2002,niculescu2005} calibrators are
 fitted and chosen (5-fold Brier) on the calibration split only. XGBoost was fixed as the primary model before any result was seen; its
@@ -129,9 +131,13 @@ with heuristics~\cite{libennowell2007}, node2vec~\cite{grover2016}, a multilayer
 GraphSAGE~\cite{hamilton2017} and GAT~\cite{velickovic2018}; the model is chosen by validation AP.
 
 \subsection{Exposure, Decision Rule and Recovery MILP (D1, D2)}
-Exposure $E_i=\sum_m r_{im}\mathrm{CM}_m\mathbb{E}[S\max(0,D-c_m-10(\tau_i-1))]$ (INR) is the expected contribution-margin (CM) loss if
-supplier $i$ fails, with reach $r_{im}$, cover $c_m$, tier $\tau_i$ and empirical severity/duration $(S,D)$. D1 chooses
-$a^*=\arg\min_a C_a+q_i(1-\rho_a)E_i$ over four actions ($C_a$=0/5k/20k/60k INR, $\rho_a$=0/0.15/0.45/0.70). For D2, the MILP (PuLP/CBC)
+Exposure $E_i$ (INR, Eq.~\eqref{eq:exp}) is the expected contribution-margin (CM) loss if supplier $i$ fails, with reach $r_{im}$, cover
+$c_m$ (days), tier $\tau_i$ and empirical severity/duration $(S,D)$; D1 picks action $a^*$ by Eq.~\eqref{eq:rule}:
+\begin{align}
+E_i&=\textstyle\sum_m r_{im}\,\mathrm{CM}_m\,\mathbb{E}\big[S\max\big(0,\,D-c_m-10(\tau_i-1)\big)\big],\label{eq:exp}\\
+a^*&=\textstyle\arg\min_{a}\big[C_a+q_i(1-\rho_a)E_i\big],\label{eq:rule}
+\end{align}
+over four actions with cost $C_a$=0/5k/20k/60k INR and risk reduction $\rho_a$=0/0.15/0.45/0.70. For D2, the MILP (PuLP/CBC)
 chooses quantity $x_{jk}$ from alternate $j$ by mode $k$, onboarding $z_j$ and shortage $s_m$:
 \begin{align}
 \min\ &\textstyle\sum_{jk}p_j(1+f_{jk}+hW/2)x_{jk}+\sum_jFz_j+\sum_m\pi_ms_m\label{eq:milp}\\
@@ -161,27 +167,28 @@ observed and the \RvHidden{} shared-plant pairs outside them are hidden. H9 rank
 correlation; H10 adds neighbours' lagged shortfall and fill rate to an LR 7-day shortfall forecast (E2B split), against 200 rewired graphs.
 
 \subsection{Statistical Analysis}
-Bootstraps ($B$=1,000, percentile confidence intervals (CIs), two-sided) resample suppliers in E1 and orders in E3. For policies the estimand is
-the mean paired saving $\Delta$ = impact(first) $-$ impact(second) ($\Delta>0$: second arm cheaper), with a bootstrap CI, the median, the share
-of replications in which the second arm is cheaper and a two-sided Wilcoxon signed-rank test, Holm-adjusted within each family (9 policy and 12
-ablation comparisons; $\alpha$=0.05). Multi-world results are reported as distributions across worlds.
+Bootstraps ($B$=1,000, percentile confidence intervals (CIs)) resample suppliers in E1 and orders in E3. For policies the estimand is the
+mean paired saving $\Delta$ = impact(first) $-$ impact(second) ($\Delta>0$: second cheaper), tested two-sided by Wilcoxon signed-rank with Holm
+adjustment per family (9 policy, 12 ablation comparisons; $\alpha$=0.05). Multi-world results are distributions across worlds.
 
 \section{Results}
-\begin{figure*}[t]\centering\includegraphics[width=0.68\textwidth]{fig_exp1.pdf}
+\begin{figure*}[t]\centering\includegraphics[width=0.62\textwidth]{fig_exp1.pdf}
 \caption{E1 on the untouched test split (3,000 supplier-months, synthetic): (a) ROC and (b) precision--recall of the four calibrated models,
 (c) XGBoost reliability before/after Platt scaling, (d) mean absolute SHAP (SHapley Additive exPlanations) value of the top XGBoost features.}\label{fig:exp1}\end{figure*}
 
 \input{tables/exp1}
 \input{tables/stats}
-\begin{figure*}[t]\centering\includegraphics[width=0.66\textwidth]{fig_blackbox.pdf}
+\begin{figure*}[t]\centering\includegraphics[width=0.61\textwidth]{fig_blackbox.pdf}
 \caption{The black-box gap in the synthetic base network: (a) cocoa sub-network---dashed links exist in the ground truth but are hidden from
 the buyer; (b) mean exposure $E_i$ per supplier on the observed vs.\ true graph; (c) share of hidden links by tier.}\label{fig:gap}\end{figure*}
 \begin{figure*}[t]\centering\includegraphics[width=0.70\textwidth]{fig_scenarios.pdf}
 \caption{Simulated outcomes on the synthetic supply network across mild, moderate and severe disruption scenarios (500 common-random-number replications): (a) mean financial impact in INR crore; (b) unmet demand in thousand units; (c) minimum service level achieved; and (d) percentage of replications in which each policy is the cheapest. Error bars in (a) and (b): 95\,\% CI of the mean.}\label{fig:scen}\end{figure*}
+\textbf{Two kinds of evidence.} Every cost and saving (Secs.~\ref{sec:base}--\ref{sec:conf}) is \emph{simulated} on synthetic networks; the
+real data (DataCo, SupplyGraph, Sec.~\ref{sec:real}) test prediction and link recovery only, with no cost outcomes.
 \subsection{Risk, Exposure and Link Prediction (RQ1 partly; RQ2 yes; RQ3 no)}
 Ranking is modest (prevalence \TestPrev\,\%; Table~\ref{tab:exp1}, Fig.~\ref{fig:exp1}). LR is best (ROC-AUC \LrAUC, 95\,\% CI \CiLrRoc) and
-significantly better than XGBoost (\XgbAUC, CI \CiXgbRoc; Table~\ref{tab:stats}); we keep the pre-specified XGBoost to avoid test-set model
-choice, and LR risk moves severe C impact only from \SevC{} to \SensSevC{} Cr. Platt scaling lowered XGBoost's ECE from \XgbRaw{} to \XgbCal,
+significantly better than XGBoost (\XgbAUC, CI \CiXgbRoc; Table~\ref{tab:stats}); we keep the pre-specified XGBoost (no test-set model
+choice); using LR moves severe C impact only from \SevC{} to \SensSevC{} Cr. Platt scaling lowered XGBoost's ECE from \XgbRaw{} to \XgbCal,
 not significantly ($p$=\DEceP). Observed links understate Tier-2/3 exposure \GapTwo$\times$/\GapThree$\times$ (Fig.~\ref{fig:gap}). The
 \LinkSel{} link model reaches AP \LinkSelAP{} (5 seeds; seed-0 list used downstream: 0.220) vs.\ a base rate of \LinkBase, above
 preferential attachment (0.166), node2vec (0.146) and GNNs (0.168--0.177). GNNs did not improve risk classification (best synthetic PR-AUC 0.111 vs.\ 0.122 for XGBoost; on real SupplyGraph LR 0.488 vs.\
@@ -189,7 +196,7 @@ best GNN 0.461). On real DataCo shipments XGBoost reaches ROC-AUC \DcXgbAUC{} vs
 
 
 
-\subsection{Base Network: Policies and Ablation (RQ4a, RQ4b)}
+\subsection{Base Network: Policies and Ablation (RQ4a, RQ4b; simulated)}\label{sec:base}
 Fig.~\ref{fig:scen} and Table~\ref{tab:stats}. \emph{Severe}: A leaves \SevUnmetA{}k units unmet (\SevA{} Cr), B \SevUnmetB{}k (\SevB{} Cr)
 and C \SevUnmetC{}k (\SevC{} Cr); C saves \SaveAC{} Cr over A (CI \SaveACl--\SaveACh; cheaper in \SevACwin\,\% of replications).
 \emph{Moderate}: C saves \ModSaveAC{} L on the mean but costs \ModACmed{} L more in the median replication; \emph{mild}: C costs
@@ -208,25 +215,25 @@ duration; \SensLo/\SensHi{} Cr for 30/90 days) and the mild saving $\le$0.
 vs.\ no intervention per network in (a) study 1 (24 networks) and (b) study 2 (24 new networks), bar = median, values below $-$150\,\% shown at
 $-$150\,\%; study 2 (c) expected cost and (d) CVaR$_{95}$ over the equal severity mix, \% above the best policy in each network.}\label{fig:robust}\end{figure*}
 
-\subsection{Generalisation Across 24 Networks (RQ4c: not supported)}
+\subsection{Study 1: 24 New Networks (RQ4c: not supported; simulated)}
 Fig.~\ref{fig:robust}a and Table~\ref{tab:prereg}. R50 met its pre-registered criterion in \MwCrit\,\% of worlds (target 80\,\%), so it
 is not recommended. Over the severity mix B had the lowest expected cost in \MwBbest\,\% of worlds. Under severe shocks C beat A in only \MwCsevWin\,\% of worlds (median \MwCsevSave\,\%) but had lower
-CVaR$_{95}$ in \MwCsevTail\,\%. The base-network attribution did not generalise: predicted links raised severe-shock cost in \MwVplNeg\,\% of
+CVaR$_{95}$ in \MwCsevTail\,\%. The base-network attribution did not generalise: adding predicted links raised the MILP's severe-shock cost (C vs.\ C-obs) in \MwVplNeg\,\% of
 worlds, although perfect links helped (median \MwEvpi{} Cr); at AP $\approx$0.2, false links over-state dependency and the MILP over-orders.
 An exploratory comparison suggested that the MILP on the \emph{observed} graph beat A in \MwCobsWin\,\% of worlds; this became H5.
 
 
-\subsection{Confirmation on 24 New Networks (RQ4d)}
+\subsection{Study 2: Confirmation (RQ4d: partly; simulated)}\label{sec:conf}
 Table~\ref{tab:prereg} and Fig.~\ref{fig:robust}. \textbf{Confirmed (H5):} under severe shocks the MILP with observed links was cheaper
 than no intervention in \CfHfiveA\,\% of the new networks (median saving \CfCobsSave\,\%) and had lower CVaR$_{95}$ in \CfHfiveB\,\%.
-\textbf{Replicated (H7):} unverified predicted links raised its cost in \CfHseven\,\% of networks (median saving of C vs.\ A:
+\textbf{Replicated (H7):} adding unverified predicted links raised its cost (C vs.\ C-obs) in \CfHseven\,\% of networks (study 1: \MwVplNeg\,\%) (median saving of C vs.\ A:
 \CfCsave\,\%). \textbf{Not supported (H6):} checking the top-100 or top-500 candidates confirmed a median of \CfVerA{} and \CfVerB{} real
 links, but beat C-obs in only \CfHsixC\,\% and \CfHsix\,\% of networks; extra true links make the MILP more conservative rather than
 cheaper. \textbf{Not supported (H8):} R-obs met the strict criterion in \CfHeightObs\,\% of networks (R-ver \CfHeightVer\,\%), although
 it was the most frequent best policy (\CfRobsBest\,\%), sat a median \CfRobsExcess\,\% above the best expected cost and cut tail cost
 by a median \CfRobsCvar\,\% versus no intervention.
 
-\subsection{Real-Network Validation (RQ5: partly)}
+\subsection{Study 3: Real Network (RQ5: partly; real data)}\label{sec:real}
 \textbf{Confirmed (H9):} production co-movement identified hidden shared-plant links with ROC-AUC \RvAuc{} (node-bootstrap CI
 \RvLo--\RvHi); \RvPfifty\,\% of the top 50 pairs were real hidden links against a base rate of \RvBase\,\%. \textbf{Not supported (H10):} neighbour features changed
 test PR-AUC by $\RvGain$ (CI $\RvGainLo$ to $\RvGainHi$; base \RvBasePr) and did not beat rewired graphs ($p$=\RvPerm), leaving no gain for
@@ -235,7 +242,7 @@ predicted links to recover (H11). As in the synthetic studies, links locate expo
 \subsection{Prediction-to-Action Audit}
 Table~\ref{tab:audit}: the risk that screens alternates under-predicts their failure rate in \MwAltUnder\,\% of worlds (probed by the
 $\times$0.5/$\times$2 rows of Table~\ref{tab:sens}). Timing is not the bottleneck (C delivers about 70 days before the first shortage). The monthly rule D1 showed no operational benefit (cheaper than monitor-only in \MwDone\,\% of worlds, median
-$-$0.3\,\%); its worked example (supplier S0065: risk 15.2\,\%, $E_i$ = INR 4.41 L, contingency review) shows traceability only.
+$-$0.3\,\%).
 
 
 \section{Discussion}

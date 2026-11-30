@@ -1,12 +1,12 @@
-\begin{table}[t]\centering\caption{One-at-a-time sensitivity (200 CRN replications per cell). Saving A$-$C = impact(A)$-$impact(C): positive means optimisation (C) is cheaper. Severe in INR crore, mild in INR lakh; each factor shows its low / high setting. The cheapest policy was C for severe and A for mild shocks in every row (ties go to A). Known-link rows change what B and C know, not the true network. $^\dagger$Changes the random stream; compare within the row. 95\% CIs for every cell: \texttt{experiments/robustness/sensitivity.csv}.}\label{tab:sens}
+\begin{table}[t]\centering\caption{One-at-a-time sensitivity (200 CRN replications per cell). Saving A$-$C $>$0: C cheaper (severe in INR crore, mild in lakh); low / high setting per factor. The cheapest policy was C for severe and A for mild shocks in every row. $^\dagger$Changes the random stream; compare within the row. 95\% CIs for every cell: \texttt{experiments/robustness/sensitivity.csv}.}\label{tab:sens}
 \scriptsize\setlength{\tabcolsep}{2.4pt}\begin{tabular}{@{}lcc@{}}\toprule
 Factor: low / high setting & Severe A$-$C, Cr & Mild A$-$C, L\\\midrule
-Base (200 reps) & 3.28 [2.77, 3.79] & -0.82\\
-Mgmt.\ overhead/day: 0 / 50k & 3.27 / 3.28 & -0.82 / -0.82\\
-Shortage penalty: 5 / 30\% & 2.58 / 4.35 & -0.82 / -0.82\\
-Interruption/plant-day: 25k / 150k & 2.94 / 3.79 & -0.82 / -0.82\\
-Nominal duration: 30 / 90 d & 0.21 / 7.74 & +0.00 / -5.12\\
-Alt.\ spare capacity: $\times$0.5 / 1.5 & 2.96 / 3.33 & -0.81 / -0.83\\
-Alt.\ failure risk: $\times$0.5 / 2$^\dagger$ & 4.20 / 3.47 & -0.82 / -0.82\\
-Known links: $-$50\% deep / $+$50\% hidden & 3.25 / 3.23 & -0.82 / -0.83\\
+Base (200 reps) & 3.28 [2.77, 3.79] & $-$0.82\\
+Mgmt.\ overhead/day: 0 / 50k & 3.27 / 3.28 & $-$0.82 / $-$0.82\\
+Shortage penalty: 5 / 30\% & 2.58 / 4.35 & $-$0.82 / $-$0.82\\
+Interruption/plant-day: 25k / 150k & 2.94 / 3.79 & $-$0.82 / $-$0.82\\
+Nominal duration: 30 / 90 d & 0.21 / 7.74 & +0.00 / $-$5.12\\
+Alt.\ spare capacity: $\times$0.5 / 1.5 & 2.96 / 3.33 & $-$0.81 / $-$0.83\\
+Alt.\ failure risk: $\times$0.5 / 2$^\dagger$ & 4.20 / 3.47 & $-$0.82 / $-$0.82\\
+Known links: $-$50\% deep / $+$50\% hidden & 3.25 / 3.23 & $-$0.82 / $-$0.83\\
 \bottomrule\end{tabular}\end{table}
