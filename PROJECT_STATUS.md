@@ -23,7 +23,7 @@ Legend: **P** planned · **I** implemented · **T** tested · **V** experimental
 | 13 | AI assistant | I T D — Gemini tool calling executed with a live key; router fallback on free-tier throttling |
 | 14 | Testing and validation | T — 35/35 pytest on SQLite; 20/20 API tests on MySQL; public GitHub Actions CI re-runs data generation, E1 training, 73 checks, 118-number audit and tests on every push |
 | 15 | IEEE report and documentation | I — 6-page PDF (incl. references), Overleaf package, `submission/` folder |
-| 16 | Presentation and viva | I — 22-slide PPTX, viva Q&As incl. all three pre-registered studies |
+| 16 | Presentation and viva | I — 25-slide PPTX, viva Q&As incl. all three pre-registered studies |
 | 17 | Rubric audit and packaging | I — `RUBRIC_AUDIT.md`, deliverables ZIP |
 
 ## Dataset status

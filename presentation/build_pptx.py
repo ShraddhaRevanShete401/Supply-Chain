@@ -253,7 +253,7 @@ bullets(s, [f"Severe shock: optimisation saves ₹{sev_ac.mean_saving_inr / 1e7:
             "Mild shock: buffers suffice; optimisation over-hedges (small extra cost) → use a tiered policy.",
             "Ablation (same MILP): observed graph only 3.64 Cr vs observed+predicted links 1.16 Cr vs true graph 1.21 Cr → ~88 % of C's severe gain over B comes from predicted links; with the rule-based policy, predicted links hurt.",
             "Sensitivity (15 settings): C best for severe and A best for mild in every setting; severe saving 0.21–7.74 Cr (driven by outage duration). All values simulated on synthetic data.",
-            "Every number is reproducible from experiments/scenario_results.csv and checked by the verification script (61/61 checks).",
+            "Base-network result only: the pre-registered studies (next slides) show the predicted-link gain does NOT generalise; the known-link MILP gain does.",
             "Financial values are simulated on synthetic data with illustrative assumptions — not observed company losses."], w=Inches(7.6), size=18)
 img(s, FIG / "scenarios_cost_vs_risk.png", Inches(8.4), Inches(1.8), w=Inches(4.7))
 
@@ -270,27 +270,54 @@ for title, pics in [("Application demo — control tower", ["01_dashboard.png", 
         img(s, pth, Inches(0.4) + k * Inches(6.35), Inches(1.5), w=wid)
     text(s, Inches(0.5), Inches(6.6), Inches(12), Inches(0.6), "React 18 + Vite · Flask (JWT) · MySQL/SQLite · every value computed live from the database, models and solvers", 13, MUTED)
 
+# pre-registered studies
+cf = json.loads((E / "confirmation" / "summary.json").read_text())
+mw = json.loads((E / "multiworld" / "summary.json").read_text())
+rv = json.loads((E / "real_validation" / "summary.json").read_text())
+s = slide("Pre-registered studies 1–2: 48 new synthetic networks", "Hypotheses and pass criteria committed to git BEFORE each run (commits 220b84e, 141dd62)")
+img(s, FIG / "fig_robust.png", Inches(2.2), Inches(1.4), h=Inches(2.95))
+bullets(s, [f"Study 1 (24 networks, joint parameter draws): severity rule R50 met its criterion in {100 * mw['joint']['criterion_share']:.0f} % of networks (target 80 %) → not recommended; predicted links raised severe-shock cost in most networks.",
+            f"Study 2 (24 new networks): MILP on KNOWN links beat no intervention under severe shocks in {100 * cf['H5']['cobs_cheaper_than_A']:.0f} % (cost) and {100 * cf['H5']['cobs_lower_cvar_than_A']:.0f} % (tail risk) → CONFIRMED; unverified predicted links cost more in {100 * cf['H7']['C_costlier_than_cobs']:.0f} % → REPLICATED.",
+            f"Verifying top-100/500 predicted links did not help (H6), and no severity rule met the strict criterion (H8)."], y=Inches(4.5), size=15)
+
+s = slide("Pre-registered study 3: the REAL SupplyGraph network", "Catalogue links = observed; shared-plant links outside the catalogue = hidden upstream links (commit ef7f316)", synthetic=False)
+p9 = rv["H9"]["scores"]["production_corr"]
+ver = pd.DataFrame([["H9", "Hidden links recovered from production data", f"ROC-AUC {p9['roc_auc']:.2f} [{p9['ci95'][0]:.2f}–{p9['ci95'][1]:.2f}]; top-50 precision {100 * p9['precision_at_50']:.0f} % vs {100 * rv['H9']['base_rate']:.0f} % base", "CONFIRMED"],
+                    ["H10", "Neighbours' shortfalls improve 7-day forecast", f"PR-AUC gain {rv['H10']['gain']:+.3f}; p = {rv['H10']['permutation_p']:.2f} vs rewired graphs", "not supported"],
+                    ["H11", "Predicted links recover that gain", "no gain to recover", "not supported"]], columns=["", "Hypothesis", "Result", "Verdict"])
+table(s, ver, Inches(0.6), Inches(1.7), Inches(12.1), 15, [Inches(0.7), Inches(4.2), Inches(5.2), Inches(2.0)])
+bullets(s, ["On real data, as in simulation: links tell you WHERE hidden exposure is, but do not sharpen short-term forecasts or cut recovery cost by themselves.",
+            "All nine pre-registered verdicts are reported, including the six that failed."], y=Inches(4.3), size=18)
+
+s = slide("Prediction-to-action audit and managerial guidance")
+bullets(s, ["Alternate-supplier risk is under-predicted in 83 % of networks (stress-tested with ×0.5/×2 risk in the sensitivity analysis).",
+            "Timing is not the bottleneck: the MILP's first expedited delivery arrives ~70 days before the first shortage.",
+            "Monthly action rule (D1): no demonstrated operational benefit (cheaper than monitor-only in 54 % of networks).",
+            "Guidance: mild shock → rely on buffers; moderate → rule-based reorder; severe → recovery MILP on the VERIFIED supplier map; any time → use link prediction to decide which suppliers to verify.",
+            "This is guidance, not a proven policy: the combined rule cut tail cost ~23 % but missed the strict 80 % criterion."], size=19)
+
 # 19 reproducibility
 s = slide("Reproducibility and testing")
-bullets(s, ["bash run_all.sh: pinned, hash-verified downloads → data generation (seed 42) → Exps 1–5 → verification → figures → database → tests.",
-            "Experiment registry (run.json per experiment): dataset hash, seeds, features, split counts, class balance, hyper-parameters, metrics, timestamps.",
-            "verify_results.py: 61/61 checks — confusion matrices sum to test size, metrics recomputed from predictions, prevalence, CRN integrity, impact components.",
+bullets(s, ["Public code and logs: github.com/ShraddhaRevanShete401/Supply-Chain · live app: supply-chain-black-box.onrender.com",
+            "GitHub Actions re-runs at every push: data regenerated byte-identically, E1 re-trained with identical metrics, study 3 re-run, 73 checks, 118-number report audit, 35 tests.",
+            "bash run_all.sh: pinned, hash-verified downloads → data generation (seed 42) → experiments → verification → figures → database → tests.",
             "pytest: 35 tests pass (leakage, metrics, policy, simulator, MILP, validation, 20 API end-to-end); API suite also passes on MySQL (MariaDB 10.11).",
-            "Browser check: all 12 pages rendered with live data and zero console errors (Playwright); deployed on Render.",
-            "Gemini function calling executed with a live key; free-tier throttling falls back to the tested deterministic router."], size=18)
+            "Gemini function calling executed with a live key; free-tier throttling falls back to the tested deterministic router."], size=17)
 
 # 20 limitations
 s = slide("Limitations and future work")
-bullets(s, ["Supplier-level results rest on a synthetic generator we designed; real-world supplier-network performance is not established.",
+bullets(s, ["Cost results rest on a synthetic generator we designed; the real-network study tests link recovery and propagation, not savings.",
             "Economic parameters are illustrative; conclusions are about relative policy performance.",
             "Link prediction quality is moderate (AP ≈ 2× base rate); predicted links need supplier verification.",
             "Optimisation over-hedges under mild shocks; future: risk-aware / stochastic programming policies.",
+            "Generative AI was used extensively (see the AI-use declaration); the course's 20 % guideline is not met.",
             "Future data: bills of lading, UN Comtrade cocoa flows, supplier surveys to label hidden links."], size=20)
 
 # 21 conclusion
 s = slide("Conclusion")
 bullets(s, ["Calibrated prediction makes thresholds defensible but rarely justifies supplier-level action when buffers are healthy.",
-            "The decisive value lies in exposing hidden dependencies and optimising recovery under severe network shocks (≈75 % lower simulated impact on the synthetic network; assumption-conditional, not real-world savings).",
+            "Confirmed on 24 new networks: optimise recovery for severe shocks on VERIFIED supplier links (cheaper than doing nothing in 88 %, lower tail cost in 92 %).",
+            "Use link prediction — which works on real transaction data (ROC-AUC 0.65) — to map hidden exposure, not as optimiser or forecast input.",
             "Every recommendation is traceable to a model output, an exposure calculation and a solver result — delivered in a tested, working application."], size=22)
 out = ROOT / "presentation" / "Supply_Chain_Black_Box.pptx"
 prs.save(out)
