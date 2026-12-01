@@ -1,15 +1,15 @@
-\begin{table}[t]\centering\caption{All pre-registered tests (severe shock unless stated). Sim = simulated synthetic networks, result = share of networks; criterion = within 2\,\% of the best expected cost and CVaR$_{95}$ below A. Real = SupplyGraph (no costs). $^\ddagger$Top 500 / top 100 checked. $^\dagger$CI excludes 0 and beats 95\% of degree-preserving rewirings. Hypotheses and thresholds were committed before each run.}\label{tab:prereg}
-\scriptsize\setlength{\tabcolsep}{1.4pt}\begin{tabular}{@{}lllll@{}}\toprule
-Study & Hypothesis & Pass if & Result & Verdict\\\midrule
-Sim 1 & R50 meets criterion & $\ge$80\% & 8\% & not supported\\
+\begin{table*}[t]\centering\caption{All pre-registered tests (severe shock unless stated). Sim = simulated synthetic networks, result = share of networks; criterion = within 2\,\% of the best expected cost and CVaR$_{95}$ below A. Real = SupplyGraph (no costs). $^\ddagger$Top 500 / top 100 checked. $^\dagger$CI excludes 0 and beats 95\% of degree-preserving rewirings. Hypotheses and thresholds were committed before each run.}\label{tab:prereg}
+\footnotesize\setlength{\tabcolsep}{4.5pt}\begin{tabular}{@{}llllll@{}}\toprule
+Study & Hypothesis & Pass if & Result & Verdict & What it means\\\midrule
+Sim 1 & R50 meets criterion & $\ge$80\% & 8\% & not supported & severity rule R50 not recommended\\
 \midrule
-Sim 2 & H5 C-obs beats A (cost / CVaR) & $\ge$75\% & 88\% / 92\% & \textbf{confirmed}\\
-Sim 2 & H6 verified links beat C-obs$^\ddagger$ & $\ge$60\% & 50\% / 38\% & not supported\\
-Sim 2 & H7 unverified links cost more & $\ge$60\% & 96\% & \textbf{replicated}\\
-Sim 2 & H8 R-obs meets criterion & $\ge$80\% & 54\% & not supported\\
-Sim 2 & H8 R-ver meets criterion & $\ge$80\% & 62\% & not supported\\
+Sim 2 & H5 C-obs beats A (cost / CVaR) & $\ge$75\% & 88\% / 92\% & \textbf{confirmed} & optimise severe shocks on known links\\
+Sim 2 & H6 verified links beat C-obs$^\ddagger$ & $\ge$60\% & 50\% / 38\% & not supported & checking predicted links did not pay off\\
+Sim 2 & H7 unverified links cost more & $\ge$60\% & 96\% & \textbf{replicated} & never feed unverified links to the MILP\\
+Sim 2 & H8 R-obs meets criterion & $\ge$80\% & 54\% & not supported & R-obs is guidance, not a proven policy\\
+Sim 2 & H8 R-ver meets criterion & $\ge$80\% & 62\% & not supported & same for the verify-then-optimise rule\\
 \midrule
-Real & H9 hidden links found & AUC$\ge$0.65 & 0.65 [0.54, 0.78] & \textbf{confirmed}\\
-Real & H10 neighbours aid forecast & gain$>$0$^\dagger$ & $-0.005$ & not supported\\
-Real & H11 predicted links recover gain & $\ge$50\% & no gain & not supported\\
-\bottomrule\end{tabular}\end{table}
+Real & H9 hidden links found & AUC$\ge$0.65 & 0.65 [0.54, 0.78] & \textbf{confirmed} & transaction data can map hidden exposure\\
+Real & H10 neighbours aid forecast & gain$>$0$^\dagger$ & $-0.005$ & not supported & links do not sharpen 7-day forecasts\\
+Real & H11 predicted links recover gain & $\ge$50\% & no gain & not supported & nothing for predicted links to recover\\
+\bottomrule\end{tabular}\end{table*}

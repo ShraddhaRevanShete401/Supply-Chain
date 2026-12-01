@@ -82,7 +82,7 @@ def main():
 def figure(sv, svc, M, C):
     """Combined robustness figure: study 1 (24 worlds) and the confirmation study (24 new worlds)."""
     plt.rcParams.update({"font.family": "serif", "font.serif": ["Nimbus Roman", "Times New Roman", "STIXGeneral"], "mathtext.fontset": "stix",
-                         "font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.2, "xtick.labelsize": 6.2, "ytick.labelsize": 6.6,
+                         "font.size": 9.8, "axes.titlesize": 10.4, "axes.labelsize": 9.4, "xtick.labelsize": 8.1, "ytick.labelsize": 8.6,
                          "axes.spines.top": False, "axes.spines.right": False, "axes.linewidth": 0.6, "axes.grid": True,
                          "grid.color": "#E6E9F0", "grid.linewidth": 0.5, "axes.axisbelow": True, "pdf.fonttype": 42})
     col = {"A": "#D64545", "B": "#E0A21B", "C": "#2E9E6B", "C-obs": "#2F5D9F", "C-oracle": "#9AA5B1", "C-ver100": "#7E57C2",

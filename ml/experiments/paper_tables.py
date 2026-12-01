@@ -260,10 +260,10 @@ def sens_table():
     cr = lambda r: f"{r.save_C_over_A / 1e7:.2f}"  # noqa: E731
     lk = lambda r: f"{r.save_C_over_A / 1e5:+.2f}"  # noqa: E731
     factors = [("Base (200 reps)", "base", None), ("Mgmt.\\ overhead/day: 0 / 50k", "overhead 0", "overhead 50k"),
-               ("Shortage penalty: 5 / 30\\%", "penalty 5%", "penalty 30%"), ("Interruption/plant-day: 25k / 150k", "interruption 25k", "interruption 150k"),
+               ("Shortage penalty: 5 / 30\\%", "penalty 5%", "penalty 30%"), ("Interruption/day: 25k / 150k", "interruption 25k", "interruption 150k"),
                ("Nominal duration: 30 / 90 d", "duration 30 d", "duration 90 d"), ("Alt.\\ spare capacity: $\\times$0.5 / 1.5", "spare capacity x0.5", "spare capacity x1.5"),
                ("Alt.\\ failure risk: $\\times$0.5 / 2$^\\dagger$", "alternate risk x0.5", "alternate risk x2"),
-               ("Known links: $-$50\\% deep / $+$50\\% hidden", "visibility -50% deep links", "visibility +50% hidden links")]
+               ("Known links: $-$50 / $+$50\\%", "visibility -50% deep links", "visibility +50% hidden links")]
     rows = []
     for lab, lo, hi in factors:
         if hi is None:
@@ -275,7 +275,7 @@ def sens_table():
     best_mild = set(d.xs("Mild", level="severity").best)
     tex = (r"""\begin{table}[t]\centering\caption{One-at-a-time sensitivity (200 CRN replications per cell). Saving A$-$C $>$0: C cheaper (severe in INR crore, mild in lakh); low / high setting per factor. The cheapest policy was """ +
            ("/".join(sorted(best_sev))) + r" for severe and " + ("/".join(sorted(best_mild))) + r""" for mild shocks in every row. $^\dagger$Changes the random stream; compare within the row. 95\% CIs for every cell: \texttt{experiments/robustness/sensitivity.csv}.}\label{tab:sens}
-\scriptsize\setlength{\tabcolsep}{2.4pt}\begin{tabular}{@{}lcc@{}}\toprule
+\footnotesize\setlength{\tabcolsep}{2.2pt}\begin{tabular}{@{}lcc@{}}\toprule
 Factor: low / high setting & Severe A$-$C, Cr & Mild A$-$C, L\\\midrule
 """ + "\n".join(rows) + r"""
 \bottomrule\end{tabular}\end{table}""")
@@ -395,20 +395,20 @@ Policy & Best\% & Excess & Tail\% & Save\% & Win\% & Tail\%\\\midrule
     a, w, tb = sm["audit_base"], sm["audit_worlds"], sm["timing_base_severe"]
     pct = lambda v: f"{100 * v:.1f}\\%"  # noqa: E731
     d1b = 100 * (a["d1_policy"] - a["d1_monitor"]) / a["d1_monitor"]
-    rows = [r"\multicolumn{3}{@{}l}{\textit{Risk that drives actions (Platt-calibrated XGBoost, test months)}}\\",
-            f"ECE, all suppliers / cocoa alternates & {a['ece']:.3f} / {a['alt_ece']:.3f} & {w['ece_median']:.3f} / {w['alt_ece_median']:.3f}\\\\",
-            f"Alternates: predicted vs.\\ realised rate & {pct(a['alt_mean_q'])} vs.\\ {pct(a['alt_prevalence'])} & {pct(w['alt_mean_q_median'])} vs.\\ {pct(w['alt_prev_median'])}\\\\",
-            f"Worlds where alternates are under-predicted & -- & {100 * w['alt_underpredicted_share']:.0f}\\%\\\\",
-            r"\midrule\multicolumn{3}{@{}l}{\textit{Decision timing, severe shock (day of horizon; medians)}}\\",
-            f"Detection / C order / C delivery / B delivery & {tb['detection_day']} / {tb['first_order_day_median']:.0f} / {tb['first_delivery_day_median']:.0f} / {tb['B_first_delivery_day_median']:.0f} & --\\\\",
+    rows = [r"\multicolumn{3}{@{}l}{\textit{Risk driving actions (calibrated XGBoost, test months)}}\\",
+            f"ECE: all suppliers / alternates & {a['ece']:.3f} / {a['alt_ece']:.3f} & {w['ece_median']:.3f} / {w['alt_ece_median']:.3f}\\\\",
+            f"Alternates: predicted vs.\\ realised & {pct(a['alt_mean_q'])} vs.\\ {pct(a['alt_prevalence'])} & {pct(w['alt_mean_q_median'])} vs.\\ {pct(w['alt_prev_median'])}\\\\",
+            f"Worlds with alternates under-predicted & -- & {100 * w['alt_underpredicted_share']:.0f}\\%\\\\",
+            r"\midrule\multicolumn{3}{@{}l}{\textit{Timing, severe shock (day of horizon; medians)}}\\",
+            f"Detect / C order / C deliv. / B deliv. & {tb['detection_day']} / {tb['first_order_day_median']:.0f} / {tb['first_delivery_day_median']:.0f} / {tb['B_first_delivery_day_median']:.0f} & --\\\\",
             f"First shortage without intervention (A) & {tb['A_first_shortage_day_median']:.0f} & --\\\\",
             f"C delivers before A's first shortage & {100 * tb['share_delivery_before_shortage']:.0f}\\% of reps & --\\\\",
-            r"\midrule\multicolumn{3}{@{}l}{\textit{Monthly action rule D1 vs.\ monitor-only (realised, test months)}}\\",
+            r"\midrule\multicolumn{3}{@{}l}{\textit{Monthly rule D1 vs.\ monitor-only (test months)}}\\",
             f"Cost change of D1 & {d1b:+.1f}\\% & {w['d1_vs_monitor_pct_median']:+.1f}\\% (median)\\\\",
             f"Worlds where D1 is cheaper & -- & {100 * w['d1_better_share']:.0f}\\%\\\\",
             f"Perfect-foresight bound below D1 & {100 * (a['d1_policy'] - a['d1_oracle']) / a['d1_oracle']:.0f}\\% & {w['d1_gap_to_oracle_pct_median']:.0f}\\% (median)\\\\"]
     tex = (r"""\begin{table}[t]\centering\caption{Prediction-to-action audit: base network (seed 42) and median over the 24 worlds (simulated).}\label{tab:audit}
-\scriptsize\setlength{\tabcolsep}{2pt}\begin{tabular}{@{}lll@{}}\toprule
+\footnotesize\setlength{\tabcolsep}{2pt}\begin{tabular}{@{}lll@{}}\toprule
 Audit item & Base network & 24 worlds\\\midrule
 """ + "\n".join(rows) + r"""
 \bottomrule\end{tabular}\end{table}""")
@@ -439,27 +439,27 @@ def confirmation():
     s1 = json.loads((EXPERIMENTS / "multiworld" / "summary.json").read_text())
     pc = lambda v: f"{100 * v:.0f}\\%"  # noqa: E731
     verdict = lambda ok, yes="confirmed": r"\textbf{" + yes + "}" if ok else "not supported"  # noqa: E731
-    rows = [f"Sim 1 & R50 meets criterion & $\\ge$80\\% & {pc(s1['joint']['criterion_share'])} & {verdict(s1['joint']['criterion_met'])}\\\\",
+    rows = [f"Sim 1 & R50 meets criterion & $\\ge$80\\% & {pc(s1['joint']['criterion_share'])} & {verdict(s1['joint']['criterion_met'])} & severity rule R50 not recommended\\\\",
             r"\midrule",
-            f"Sim 2 & H5 C-obs beats A (cost / CVaR) & $\\ge$75\\% & {pc(c['H5']['cobs_cheaper_than_A'])} / {pc(c['H5']['cobs_lower_cvar_than_A'])} & {verdict(c['H5']['passed'])}\\\\",
-            f"Sim 2 & H6 verified links beat C-obs$^\\ddagger$ & $\\ge$60\\% & {pc(c['H6']['ver500_cheaper_than_cobs'])} / {pc(c['H6']['ver100_cheaper_than_cobs'])} & {verdict(c['H6']['passed'])}\\\\",
-            f"Sim 2 & H7 unverified links cost more & $\\ge$60\\% & {pc(c['H7']['C_costlier_than_cobs'])} & {verdict(c['H7']['passed'], 'replicated')}\\\\",
-            f"Sim 2 & H8 R-obs meets criterion & $\\ge$80\\% & {pc(c['H8_R-obs']['criterion_share'])} & {verdict(c['H8_R-obs']['passed'])}\\\\",
-            f"Sim 2 & H8 R-ver meets criterion & $\\ge$80\\% & {pc(c['H8_R-ver']['criterion_share'])} & {verdict(c['H8_R-ver']['passed'])}\\\\"]
+            f"Sim 2 & H5 C-obs beats A (cost / CVaR) & $\\ge$75\\% & {pc(c['H5']['cobs_cheaper_than_A'])} / {pc(c['H5']['cobs_lower_cvar_than_A'])} & {verdict(c['H5']['passed'])} & optimise severe shocks on known links\\\\",
+            f"Sim 2 & H6 verified links beat C-obs$^\\ddagger$ & $\\ge$60\\% & {pc(c['H6']['ver500_cheaper_than_cobs'])} / {pc(c['H6']['ver100_cheaper_than_cobs'])} & {verdict(c['H6']['passed'])} & checking predicted links did not pay off\\\\",
+            f"Sim 2 & H7 unverified links cost more & $\\ge$60\\% & {pc(c['H7']['C_costlier_than_cobs'])} & {verdict(c['H7']['passed'], 'replicated')} & never feed unverified links to the MILP\\\\",
+            f"Sim 2 & H8 R-obs meets criterion & $\\ge$80\\% & {pc(c['H8_R-obs']['criterion_share'])} & {verdict(c['H8_R-obs']['passed'])} & R-obs is guidance, not a proven policy\\\\",
+            f"Sim 2 & H8 R-ver meets criterion & $\\ge$80\\% & {pc(c['H8_R-ver']['criterion_share'])} & {verdict(c['H8_R-ver']['passed'])} & same for the verify-then-optimise rule\\\\"]
     rv = EXPERIMENTS / "real_validation" / "summary.json"
     r = json.loads(rv.read_text()) if rv.exists() else None
     if r:
         h9, h10, h11 = r["H9"], r["H10"], r["H11"]
         p9 = h9["scores"]["production_corr"]
         rows += [r"\midrule",
-                 f"Real & H9 hidden links found & AUC$\\ge$0.65 & {p9['roc_auc']:.2f} [{p9['ci95'][0]:.2f}, {p9['ci95'][1]:.2f}] & {verdict(h9['passed'])}\\\\",
-                 f"Real & H10 neighbours aid forecast & gain$>$0$^\\dagger$ & ${h10['gain']:+.3f}$ & {verdict(h10['passed'])}\\\\",
-                 f"Real & H11 predicted links recover gain & $\\ge$50\\% & no gain & {verdict(h11['passed'])}\\\\"]
-    tex = (r"""\begin{table}[t]\centering\caption{All pre-registered tests (severe shock unless stated). Sim = simulated synthetic networks, result = share of networks; criterion = within 2\,\% of the best expected cost and CVaR$_{95}$ below A. Real = SupplyGraph (no costs). $^\ddagger$Top 500 / top 100 checked. $^\dagger$CI excludes 0 and beats 95\% of degree-preserving rewirings. Hypotheses and thresholds were committed before each run.}\label{tab:prereg}
-\scriptsize\setlength{\tabcolsep}{1.4pt}\begin{tabular}{@{}lllll@{}}\toprule
-Study & Hypothesis & Pass if & Result & Verdict\\\midrule
+                 f"Real & H9 hidden links found & AUC$\\ge$0.65 & {p9['roc_auc']:.2f} [{p9['ci95'][0]:.2f}, {p9['ci95'][1]:.2f}] & {verdict(h9['passed'])} & transaction data can map hidden exposure\\\\",
+                 f"Real & H10 neighbours aid forecast & gain$>$0$^\\dagger$ & ${h10['gain']:+.3f}$ & {verdict(h10['passed'])} & links do not sharpen 7-day forecasts\\\\",
+                 f"Real & H11 predicted links recover gain & $\\ge$50\\% & no gain & {verdict(h11['passed'])} & nothing for predicted links to recover\\\\"]
+    tex = (r"""\begin{table*}[t]\centering\caption{All pre-registered tests (severe shock unless stated). Sim = simulated synthetic networks, result = share of networks; criterion = within 2\,\% of the best expected cost and CVaR$_{95}$ below A. Real = SupplyGraph (no costs). $^\ddagger$Top 500 / top 100 checked. $^\dagger$CI excludes 0 and beats 95\% of degree-preserving rewirings. Hypotheses and thresholds were committed before each run.}\label{tab:prereg}
+\footnotesize\setlength{\tabcolsep}{4.5pt}\begin{tabular}{@{}llllll@{}}\toprule
+Study & Hypothesis & Pass if & Result & Verdict & What it means\\\midrule
 """ + "\n".join(rows) + r"""
-\bottomrule\end{tabular}\end{table}""")
+\bottomrule\end{tabular}\end{table*}""")
     (OUT / "prereg.tex").write_text(tex)
     mx, v = c["mixture"], c["verification"]
     m = dict(CfN=str(c["n_worlds"]), CfHfiveA=f"{100 * c['H5']['cobs_cheaper_than_A']:.0f}", CfHfiveB=f"{100 * c['H5']['cobs_lower_cvar_than_A']:.0f}",

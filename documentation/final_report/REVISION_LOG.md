@@ -1,5 +1,25 @@
 # Final Revision Log (V3): Response to the Second Review (24B-V2, 25.8/30)
 
+## Readability round (response to an independent review; no new experiments, no result changed)
+
+- **Figures:**
+  - All figure text is 30 % larger. Figures were drawn 7.16 in wide and printed at 61–76 %, so labels printed at about 4–5 pt; main
+    labels now print at about 6–7 pt.
+  - Crowding fixed: architecture boxes widened, short E1 legends (LR / DT / RF / XGB), shorter titles and axis labels in Fig. 3.
+- **Tables:**
+  - Sensitivity, audit and decision-guide tables are now set in footnotesize.
+  - The pre-registered-tests table is full width, with a "What it means" column that states the practical consequence of each verdict.
+  - The related-work check-mark matrix was folded into the prose to make room.
+- **Mathematics:**
+  - Every symbol in the MILP is now defined (reliability $r_j$ and shortfall $\delta_m$ were undefined).
+  - The share constraint now matches the code ($0.6\,\delta_m/\max(r_j,0.5)$).
+  - Each model has a one-sentence "In words" explanation.
+- **Abstract:** rewritten to lead with the confirmed findings and the recommendation. The simulated base-network ₹ figure is no longer the
+  headline.
+- **Results prose:**
+  - Study 1–2 text shortened; the table carries the numbers.
+  - A one-line mechanism explains why predicted links raise cost (at AP ≈ 0.2 most predicted links are false, so the MILP over-orders).
+
 ## Final polish (no new experiments)
 
 1. **88 % vs 96 % resolved.** Both numbers measure the same comparison: the MILP with predicted links (C) against the same MILP on
