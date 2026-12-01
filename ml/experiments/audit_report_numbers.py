@@ -230,6 +230,78 @@ def main():
         ok3 = bool(tp3 and tr3 and int(tp3[-1]) < int(tr3[-1]))
         rows.append(("Pre-registration 3 committed before real-network results", "earlier", "earlier" if ok3 else "NOT earlier", ok3))
 
+    # interpretation numbers added in the final version, recomputed independently from raw replication rows
+    mac0 = dict(re.findall(r"^\\newcommand\{\\(\w+)\}\{(.*)\}$", (ROOT / "documentation" / "final_report" / "tables" / "numbers.tex").read_text(), re.M))
+    num0 = lambda k: float(mac0[k].replace("\\ensuremath{-}", "-"))  # noqa: E731
+    chk("E1 prevalence = positives / test rows (%)", num0("TestPrev"), 100 * y.mean(), tol=0.05, fmt="{:.2f}")
+    rep = pd.read_csv(EXPERIMENTS / "exp4_5_scenarios" / "scenario_replications.csv")
+    mm = rep[rep.severity == "Moderate"].pivot_table(index="replication", columns="policy", values="financial_impact_inr")
+    ma, mc = mm["A: No intervention"], mm["C: Optimisation"]
+    msav = (ma - mc) / 1e5
+    k5 = int(round(0.05 * len(ma)))
+    chk("Moderate: C cheaper than A (% of replications)", num0("ModCwin"), 100 * (msav > 0).mean(), tol=0.5, fmt="{:.1f}")
+    chk("Moderate: A cheapest (%)", num0("ModCheapA"), 100 * (mm.idxmin(axis=1) == "A: No intervention").mean(), tol=0.5, fmt="{:.1f}")
+    chk("Moderate: C cheapest (%)", num0("ModCheapC"), 100 * (mm.idxmin(axis=1) == "C: Optimisation").mean(), tol=0.5, fmt="{:.1f}")
+    chk("Moderate: A worst-5% mean loss (L)", num0("ModTailA"), np.sort(ma)[-k5:].mean() / 1e5, tol=0.51, fmt="{:.1f}")
+    chk("Moderate: C worst-5% mean loss (L)", num0("ModTailC"), np.sort(mc)[-k5:].mean() / 1e5, tol=0.51, fmt="{:.1f}")
+    chk("Moderate: mean saving without A's worst 5% (L)", num0("ModTrim"), msav[ma < np.sort(ma)[-k5]].mean(), tol=0.05, fmt="{:.2f}")
+    wA = ma.nlargest(k5).index
+    chk("Moderate paired tail: A mean on A's worst 25 (L)", num0("ModPairA"), ma[wA].mean() / 1e5, tol=0.51, fmt="{:.1f}")
+    chk("Moderate paired tail: C mean on the same 25 (L)", num0("ModPairC"), mc[wA].mean() / 1e5, tol=0.51, fmt="{:.1f}")
+    chk("Moderate paired tail: overlap of A's and C's worst 25", num0("ModPairOverlap"), len(set(wA) & set(mc.nlargest(k5).index)))
+    chk("Moderate: mean saving over the other 475 (L)", num0("ModOther"), msav.drop(wA).mean(), tol=0.05, fmt="{:.2f}")
+    cs = pd.read_csv(EXPERIMENTS / "confirmation" / "sims.csv.gz")
+    cs = cs[(cs.econ == "joint") & (cs.severity == "Severe")]
+    ci_ = cs.groupby(["seed", "arm"]).impact.mean().unstack()
+    cu_ = cs.groupby(["seed", "arm"]).unmet.mean().unstack()
+    chk("Study 2: median C-obs saving vs A (%)", num0("EfCobsMed"), (100 * (ci_["A"] - ci_["C-obs"]) / ci_["A"]).median(), tol=0.05, fmt="{:.2f}")
+    xc = (100 * (ci_["C"] - ci_["C-obs"]) / ci_["C-obs"]).values
+    rng_ = np.random.default_rng(12345)  # different seed from effect_sizes.py: checks that the CI is stable, not copied
+    bmed = [np.median(rng_.choice(xc, len(xc))) for _ in range(4000)]
+    chk("Study 2: H7 95% CI of median, lower (%)", num0("EfExtraLo"), np.percentile(bmed, 2.5), tol=1.0, fmt="{:.1f}")
+    chk("Study 2: H7 95% CI of median, upper (%)", num0("EfExtraHi"), np.percentile(bmed, 97.5), tol=1.5, fmt="{:.1f}")
+    tok_iqr = f"{np.percentile(xc, 50):.1f} [{np.percentile(xc, 25):.1f}, {np.percentile(xc, 75):.1f}]"
+    ptex = (ROOT / "documentation" / "final_report" / "tables" / "prereg.tex").read_text()
+    rows.append(("Study 2: H7 median [IQR] printed in Table VI", tok_iqr, "present" if tok_iqr in ptex else "MISSING", tok_iqr in ptex))
+    chk("Study 2: median extra cost C vs C-obs (%)", num0("EfExtraMed"), (100 * (ci_["C"] - ci_["C-obs"]) / ci_["C-obs"]).median(), tol=0.5, fmt="{:.1f}")
+    chk("Study 2: median unmet reduction C vs C-obs (k units)", num0("EfUnmet"), -((cu_["C"] - cu_["C-obs"]) / 1e3).median(), tol=0.05, fmt="{:.2f}")
+    chk("Study 2: IQR upper of C-ver500 saving (%)", num0("EfVerHi"), np.percentile(100 * (ci_["C-obs"] - ci_["C-ver500"]) / ci_["C-obs"], 75), tol=0.05, fmt="{:.2f}")
+    wpt = pd.read_csv(EXPERIMENTS / "multiworld" / "world_policy_table.csv")
+    wpt = wpt[(wpt.econ == "joint") & wpt.severity.isna()]
+    Mw, Cw = wpt.pivot(index="seed", columns="policy", values="mean"), wpt.pivot(index="seed", columns="policy", values="cvar95")
+    chk("Study 1: R100 meets the R50 criterion (%)", num0("RhundredCrit"), 100 * ((Mw["R100"] <= 1.02 * Mw.min(axis=1)) & (Cw["R100"] < Cw["A"])).mean(), tol=0.5, fmt="{:.1f}")
+    aud_ = pd.read_csv(EXPERIMENTS / "multiworld" / "audit.csv")
+    chk("Study 1: networks with alternates under-predicted (%)", num0("MwAltUnder"), 100 * (aud_.alt_mean_q < aud_.alt_prevalence).mean(), tol=0.5, fmt="{:.1f}")
+    s1m_ = pd.read_csv(EXPERIMENTS / "multiworld" / "sims.csv.gz")
+    s1m_ = s1m_[(s1m_.econ == "joint") & (s1m_.severity == "Moderate")].groupby(["seed", "arm"]).impact.mean().unstack()[["A", "B", "C"]]
+    chk("Study 1 moderate: A or B cheapest (% of networks)", num0("MwModAB"), 100 * s1m_.idxmin(axis=1).isin(["A", "B"]).mean(), tol=0.5, fmt="{:.1f}")
+    chk("Study 1 moderate: networks where C beat A (count)", num0("MwCmodWinN"), int((s1m_["C"] < s1m_["A"]).sum()))
+    chk("Study 1 moderate: networks where A or B cheapest, ties counted (count)", num0("MwModABn"), int((s1m_[["A", "B"]].min(axis=1) <= s1m_["C"]).sum()))
+    sens_ = pd.read_csv(EXPERIMENTS / "robustness" / "sensitivity.csv")
+    chk("Sensitivity: settings with a positive mild saving of C over A (count)", 0, int((sens_[sens_.severity == "Mild"].save_C_over_A > 0).sum()))
+    chk("Sensitivity: number of settings incl. base (guide table)", 15, int(sens_.setting.nunique()))
+    chk("Study 1 moderate: networks where B cheaper than A (count)", num0("MwModBlt"), int((s1m_["B"] < s1m_["A"]).sum()))
+    chk("Study 1 moderate: networks where B equals A (count)", num0("MwModBeq"), int((s1m_["B"] == s1m_["A"]).sum()))
+    chk("Study 1 moderate: networks where B dearer than A (count)", num0("MwModBgt"), int((s1m_["B"] > s1m_["A"]).sum()))
+    chk("Study 1 moderate: largest extra cost of B over A (%)", num0("MwModBgtMax"), (100 * (s1m_["B"] - s1m_["A"]) / s1m_["A"]).max(), tol=0.005, fmt="{:.2f}")
+    s1_ = pd.read_csv(EXPERIMENTS / "multiworld" / "sims.csv.gz")
+    s1_ = s1_[(s1_.econ == "joint") & (s1_.severity == "Severe")].groupby(["seed", "arm"]).impact.mean().unstack()
+    chk("Study 1: median C-obs saving vs A (%)", num0("EfCobsSoneMed"), (100 * (s1_["A"] - s1_["C-obs"]) / s1_["A"]).median(), tol=0.05, fmt="{:.2f}")
+    chk("Study 1: median extra cost C vs C-obs (%)", num0("EfExtraSone"), (100 * (s1_["C"] - s1_["C-obs"]) / s1_["C-obs"]).median(), tol=0.5, fmt="{:.1f}")
+    # consistency of terms, citations and cross-references in the report source
+    mt = (ROOT / "documentation" / "final_report" / "main.tex").read_text()
+    for term, definition in [("C-obs", "C-obs (MILP, observed graph)"), ("C-oracle", "C-oracle (MILP, true graph)"), ("C-ver100/C-ver500", "C-ver100 and C-ver500 (the top 100 or 500")]:
+        ok_t = definition in mt
+        rows.append((f"Term {term} defined in Methods", "defined", "defined" if ok_t else "NOT defined", ok_t))
+    cited = set(k.strip() for grp in re.findall(r"\\cite\{([^}]*)\}", mt) for k in grp.split(","))
+    items = set(re.findall(r"\\bibitem\{([^}]*)\}", mt))
+    rows.append(("Every citation has a reference entry", "0 missing", f"{len(cited - items)} missing", not (cited - items)))
+    rows.append(("Every reference entry is cited", "0 uncited", f"{len(items - cited)} uncited", not (items - cited)))
+    labels = set(re.findall(r"\\label\{([^}]*)\}", mt + "".join((ROOT / "documentation" / "final_report" / "tables" / f).read_text()
+                                                           for f in ["exp1.tex", "stats.tex", "audit.tex", "prereg.tex", "guide.tex"])))
+    refs = set(re.findall(r"\\ref\{([^}]*)\}", mt))
+    rows.append(("Every \\ref points to a label", "0 dangling", f"{len(refs - labels)} dangling", not (refs - labels)))
+
     # macros vs recomputed (guards against stale numbers.tex)
     mac = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([^}]*)\}", (ROOT / "documentation" / "final_report" / "tables" / "numbers.tex").read_text()))
     for k, v in [("SevA", sv["A: No intervention"].mean() / 1e7), ("SevC", sv["C: Optimisation"].mean() / 1e7), ("SaveAC", d.mean() / 1e7),

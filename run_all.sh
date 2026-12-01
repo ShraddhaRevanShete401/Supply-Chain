@@ -19,7 +19,7 @@ step "10a. Robustness: link ablation + sensitivity"; python -m ml.experiments.ro
 step "10b. Statistical tests (bootstrap, Wilcoxon-Holm)"; python -m ml.experiments.statistics
 step "10c. Sensitivity: LR risk in scenarios";       python -m ml.experiments.sensitivity_lr_risk
 step "10d. Independent verification";                python -m ml.experiments.verify_results
-step "10e. Pre-registered studies: analyses of committed simulations; real-network study"; python -m ml.experiments.multiworld_analysis && python -m ml.experiments.confirmation_analysis && python -m ml.experiments.real_validation
+step "10e. Pre-registered studies: analyses of committed simulations; real-network study; effect sizes"; python -m ml.experiments.multiworld_analysis && python -m ml.experiments.confirmation_analysis && python -m ml.experiments.real_validation && python -m ml.experiments.effect_sizes
 step "11. Report figures, tables, diagrams, dictionary"; python -m ml.experiments.report_figures && python -m ml.experiments.paper_figures && python -m ml.experiments.paper_tables && python documentation/diagrams/make_diagrams.py && python -m ml.data_engineering.data_dictionary
 step "11b. Report-number audit";                  python -m ml.experiments.audit_report_numbers
 step "12. Database (DATABASE_URL or SQLite)";       python -m backend.database_setup --drop && python -m backend.data_import

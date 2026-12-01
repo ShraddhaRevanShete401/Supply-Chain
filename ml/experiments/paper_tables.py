@@ -418,6 +418,7 @@ Audit item & Base network & 24 worlds\\\midrule
              MwCsevWin=f"{100 * sm['joint']['severity']['Severe']['share_C_cheaper']:.0f}", MwCsevSave=f"{sm['joint']['severity']['Severe']['median_saving_pct']:.0f}",
              MwCsevTail=f"{100 * sm['joint']['severity']['Severe']['share_C_lower_cvar']:.0f}",
              MwCmodWin=f"{100 * sm['joint']['severity']['Moderate']['share_C_cheaper']:.0f}",
+
              MwVplNeg=f"{100 * (1 - sm['joint']['links']['vpl_positive_share']):.0f}", MwVpl=f"{-sm['joint']['links']['vpl_median_cr']:.2f}",
              MwEvpi=f"{sm['joint']['links']['evpi_median_cr']:.2f}", MwVplBase=f"{100 * (1 - sm['base']['links']['vpl_positive_share']):.0f}",
              MwCobsWin=f"{100 * e['cobs_beats_A_share']:.0f}", MwCobsB=f"{100 * e['cobs_beats_B_share']:.0f}", MwCobsTail=f"{100 * e['cobs_lower_cvar_than_A_share']:.0f}",
@@ -439,25 +440,34 @@ def confirmation():
     s1 = json.loads((EXPERIMENTS / "multiworld" / "summary.json").read_text())
     pc = lambda v: f"{100 * v:.0f}\\%"  # noqa: E731
     verdict = lambda ok, yes="confirmed": r"\textbf{" + yes + "}" if ok else "not supported"  # noqa: E731
-    rows = [f"Sim 1 & R50 meets criterion & $\\ge$80\\% & {pc(s1['joint']['criterion_share'])} & {verdict(s1['joint']['criterion_met'])} & severity rule R50 not recommended\\\\",
+    ef = json.loads((EXPERIMENTS / "effect_sizes.json").read_text())
+    e2 = ef["study2"]
+
+    def eff(dd, sign=True):
+        f = lambda v, sg=sign: (r"$-$" if v < 0 else ("$+$" if sg and v > 0 else "")) + f"{abs(v):.1f}"  # noqa: E731
+        return f"{f(dd['median'])} [{f(dd['iqr'][0], False)}, {f(dd['iqr'][1], False)}]"
+    sr = ef["study1_rules"]
+    rows = [f"Sim 1 & R50 meets criterion & $\\ge$80\\% & {pc(s1['joint']['criterion_share'])} & {eff(sr['R50']['excess_pct'], False)} & {verdict(s1['joint']['criterion_met'])} & R50 not recommended\\\\",
+            f"Sim 1 & \\quad alternative: R100, same test & -- & {pc(sr['R100']['criterion_share'])} & {eff(sr['R100']['excess_pct'], False)} & reported only & neither rule recommended\\\\",
             r"\midrule",
-            f"Sim 2 & H5 C-obs beats A (cost / CVaR) & $\\ge$75\\% & {pc(c['H5']['cobs_cheaper_than_A'])} / {pc(c['H5']['cobs_lower_cvar_than_A'])} & {verdict(c['H5']['passed'])} & optimise severe shocks on known links\\\\",
-            f"Sim 2 & H6 verified links beat C-obs$^\\ddagger$ & $\\ge$60\\% & {pc(c['H6']['ver500_cheaper_than_cobs'])} / {pc(c['H6']['ver100_cheaper_than_cobs'])} & {verdict(c['H6']['passed'])} & checking predicted links did not pay off\\\\",
-            f"Sim 2 & H7 unverified links cost more & $\\ge$60\\% & {pc(c['H7']['C_costlier_than_cobs'])} & {verdict(c['H7']['passed'], 'replicated')} & never feed unverified links to the MILP\\\\",
-            f"Sim 2 & H8 R-obs meets criterion & $\\ge$80\\% & {pc(c['H8_R-obs']['criterion_share'])} & {verdict(c['H8_R-obs']['passed'])} & R-obs is guidance, not a proven policy\\\\",
-            f"Sim 2 & H8 R-ver meets criterion & $\\ge$80\\% & {pc(c['H8_R-ver']['criterion_share'])} & {verdict(c['H8_R-ver']['passed'])} & same for the verify-then-optimise rule\\\\"]
+            f"Sim 2 & H5 C-obs beats A (cost/CVaR) & $\\ge$75\\% & {pc(c['H5']['cobs_cheaper_than_A'])} / {pc(c['H5']['cobs_lower_cvar_than_A'])} & {eff(e2['cobs_vs_A_saving_pct'])} & {verdict(c['H5']['passed'])} & optimise on observed links\\\\",
+            f"Sim 2 & H6 verified top-500 beats C-obs & $\\ge$60\\% & {pc(c['H6']['ver500_cheaper_than_cobs'])} & {eff(e2['ver500_vs_cobs_saving_pct'])} & {verdict(c['H6']['passed'])} & plan rarely changes\\\\",
+            f"Sim 2 & \\quad secondary: verified top-100 & -- & {pc(c['H6']['ver100_cheaper_than_cobs'])} & {eff(e2['ver100_vs_cobs_saving_pct'])} & reported only & (same)\\\\",
+            f"Sim 2 & H7 unverified links cost more & $\\ge$60\\% & {pc(c['H7']['C_costlier_than_cobs'])} & {eff(e2['C_vs_cobs_extra_cost_pct'])} & {verdict(c['H7']['passed'], 'replicated')} & do not feed them to the MILP\\\\",
+            f"Sim 2 & H8 R-obs meets criterion & $\\ge$80\\% & {pc(c['H8_R-obs']['criterion_share'])} & {eff(ef['study2_mixture_excess_pct']['R-obs'], False)} & {verdict(c['H8_R-obs']['passed'])} & guidance, not a proven policy\\\\",
+            f"Sim 2 & H8 R-ver meets criterion & $\\ge$80\\% & {pc(c['H8_R-ver']['criterion_share'])} & {eff(ef['study2_mixture_excess_pct']['R-ver'], False)} & {verdict(c['H8_R-ver']['passed'])} & (same)\\\\"]
     rv = EXPERIMENTS / "real_validation" / "summary.json"
     r = json.loads(rv.read_text()) if rv.exists() else None
     if r:
         h9, h10, h11 = r["H9"], r["H10"], r["H11"]
         p9 = h9["scores"]["production_corr"]
         rows += [r"\midrule",
-                 f"Real & H9 hidden links found & AUC$\\ge$0.65 & {p9['roc_auc']:.2f} [{p9['ci95'][0]:.2f}, {p9['ci95'][1]:.2f}] & {verdict(h9['passed'])} & transaction data can map hidden exposure\\\\",
-                 f"Real & H10 neighbours aid forecast & gain$>$0$^\\dagger$ & ${h10['gain']:+.3f}$ & {verdict(h10['passed'])} & links do not sharpen 7-day forecasts\\\\",
-                 f"Real & H11 predicted links recover gain & $\\ge$50\\% & no gain & {verdict(h11['passed'])} & nothing for predicted links to recover\\\\"]
-    tex = (r"""\begin{table*}[t]\centering\caption{All pre-registered tests (severe shock unless stated). Sim = simulated synthetic networks, result = share of networks; criterion = within 2\,\% of the best expected cost and CVaR$_{95}$ below A. Real = SupplyGraph (no costs). $^\ddagger$Top 500 / top 100 checked. $^\dagger$CI excludes 0 and beats 95\% of degree-preserving rewirings. Hypotheses and thresholds were committed before each run.}\label{tab:prereg}
-\footnotesize\setlength{\tabcolsep}{4.5pt}\begin{tabular}{@{}llllll@{}}\toprule
-Study & Hypothesis & Pass if & Result & Verdict & What it means\\\midrule
+                 f"Real & H9 hidden links found & AUC$\\ge$0.65 & {p9['roc_auc']:.2f} [{p9['ci95'][0]:.2f}, {p9['ci95'][1]:.2f}] & P@50 {100 * p9['precision_at_50']:.0f}\\% vs.\\ {100 * h9['base_rate']:.0f}\\% & {verdict(h9['passed'])} & shortlist for verification\\\\",
+                 f"Real & H10 neighbours aid forecast & gain$>$0$^\\dagger$ & ${h10['gain']:+.3f}$ PR-AUC & [${h10['ci95'][0]:+.3f}$, ${h10['ci95'][1]:+.3f}$] & {verdict(h10['passed'])} & links do not sharpen 7-day forecasts\\\\",
+                 f"Real & H11 predicted links recover gain & $\\ge$50\\% & no gain & -- & {verdict(h11['passed'])} & nothing to recover\\\\"]
+    tex = (r"""\begin{table*}[t]\centering\caption{All pre-registered tests (severe shock unless stated; Sim = synthetic, Real = SupplyGraph, no costs). Result = share of the 24 networks; Effect = per-network median [IQR], \% of the reference: saving vs.\ A (H5) or C-obs (H6), extra cost of C over C-obs (H7), for R50, R100 and H8 the \% by which the rule's expected cost over the equal severity mix exceeds the cheapest policy in that network. ``Partly'' verdicts apply to research questions (Table~\ref{tab:map}). $^\dagger$CI excludes 0, beats 95\% of rewired graphs.}\label{tab:prereg}
+\fontsize{8.5}{10}\selectfont\setlength{\tabcolsep}{1.8pt}\begin{tabular}{@{}lllllll@{}}\toprule
+Study & Hypothesis & Pass if & Result & Effect (\%), median [IQR] & Verdict & What it means\\\midrule
 """ + "\n".join(rows) + r"""
 \bottomrule\end{tabular}\end{table*}""")
     (OUT / "prereg.tex").write_text(tex)
@@ -471,8 +481,30 @@ Study & Hypothesis & Pass if & Result & Verdict & What it means\\\midrule
              CfRobsCvar=f"{mx['cvar_reduction_vs_A_pct_median']['R-obs']:.0f}", CfBexcess=f"{mx['excess_pct_median']['B']:.1f}",
              CfVerA=f"{v['confirmed_links_top100_median']:.0f}", CfVerB=f"{v['confirmed_links_top500_median']:.0f}",
              CfCobsSave=f"{c['severe_saving_vs_A_pct_median']['C-obs']:.1f}", CfCsave=f"{c['severe_saving_vs_A_pct_median']['C']:.1f}")
+    mb, s1e = ef["moderate_base"], ef["study1"]
+    pt = mb["paired_A_worst5pct"]
+    smod = ef["study1_moderate"]
+    m.update(MwModAB=f"{100 * smod['A_or_B_cheapest_share']:.0f}", MwCmodWinN=str(smod["C_cheaper_than_A_n"]), MwModN=str(smod["n_networks"]),
+             MwModABn=str(round(smod["A_or_B_cheapest_share"] * smod["n_networks"])),
+             MwModBlt=str(smod["B_cheaper_than_A_n"]), MwModBeq=str(smod["B_equal_A_n"]), MwModBgt=str(smod["B_dearer_than_A_n"]),
+             MwModBgtMax=f"{smod['B_max_extra_over_A_pct']:.2f}")
+    m.update(ModPairA=f"{pt['A_mean_lakh']:.0f}", ModPairC=f"{pt['C_mean_same_reps_lakh']:.0f}", ModPairOverlap=str(pt["overlap_with_C_worst"]),
+             ModOther=f"{pt['mean_saving_other_reps_lakh']:.1f}", ModOtherN=str(pt["n_other"]),
+             RhundredCrit=f"{100 * ef['study1_rules']['R100']['criterion_share']:.0f}", RhundredBest=f"{100 * ef['study1_rules']['R100']['best_share']:.0f}")
+    m.update(ModCwin=f"{100 * mb['C_cheaper_than_A_share']:.0f}", ModCheapA=f"{100 * mb['cheapest_share']['A']:.0f}",
+             ModCheapC=f"{100 * mb['cheapest_share']['C']:.0f}", ModTailA=f"{mb['worst5pct_mean_lakh']['A']:.0f}",
+             ModTailC=f"{mb['worst5pct_mean_lakh']['C']:.0f}", ModTrim=f"{mb['mean_saving_without_A_worst5pct_lakh']:.1f}",
+             EfCobsMed=f"{e2['cobs_vs_A_saving_pct']['median']:.1f}", EfCobsLo=f"{e2['cobs_vs_A_saving_pct']['ci95_median'][0]:.1f}",
+             EfCobsHi=f"{e2['cobs_vs_A_saving_pct']['ci95_median'][1]:.1f}", EfExtraMed=f"{e2['C_vs_cobs_extra_cost_pct']['median']:.0f}",
+             EfExtraLo=f"{e2['C_vs_cobs_extra_cost_pct']['ci95_median'][0]:.0f}", EfExtraHi=f"{e2['C_vs_cobs_extra_cost_pct']['ci95_median'][1]:.0f}",
+             EfExtraSone=f"{s1e['C_vs_cobs_extra_cost_pct']['median']:.0f}", EfUnmet=f"{-e2['C_minus_cobs_unmet_k']['median']:.1f}",
+             EfVerLo=f"{e2['ver500_vs_cobs_saving_pct']['iqr'][0]:.1f}", EfVerHi=f"{e2['ver500_vs_cobs_saving_pct']['iqr'][1]:.1f}",
+             EfRho=f"{e2['ver500_saving_vs_confirmed_links_spearman']['rho']:.2f}", EfRhoP=f"{e2['ver500_saving_vs_confirmed_links_spearman']['p']:.2f}",
+             EfCobsSoneMed=f"{s1e['cobs_vs_A_saving_pct']['median']:.1f}", EfCobsSoneIqrLo=f"{s1e['cobs_vs_A_saving_pct']['iqr'][0]:.1f}",
+             EfCobsSoneIqrHi=f"{s1e['cobs_vs_A_saving_pct']['iqr'][1]:.1f}", EfCobsIqrLo=f"{e2['cobs_vs_A_saving_pct']['iqr'][0]:.1f}",
+             EfCobsIqrHi=f"{e2['cobs_vs_A_saving_pct']['iqr'][1]:.1f}")
     if r:
-        m.update(RvAuc=f"{p9['roc_auc']:.2f}", RvLo=f"{p9['ci95'][0]:.2f}", RvHi=f"{p9['ci95'][1]:.2f}",
+        m.update(RvAucPct=f"{100 * p9['roc_auc']:.0f}", RvAuc=f"{p9['roc_auc']:.2f}", RvLo=f"{p9['ci95'][0]:.2f}", RvHi=f"{p9['ci95'][1]:.2f}",
                  RvPfifty=f"{100 * p9['precision_at_50']:.0f}", RvBase=f"{100 * h9['base_rate']:.0f}",
                  RvFiAuc=f"{h9['scores']['factory_issue_corr']['roc_auc']:.2f}", RvAa=f"{h9['scores']['adamic_adar_observed']['roc_auc']:.2f}",
                  RvHidden=str(r["hidden_pairs"]), RvObs=str(r["observed_pairs"]), RvGain=f"{h10['gain']:+.3f}",

@@ -82,14 +82,14 @@ def main():
 def figure(sv, svc, M, C):
     """Combined robustness figure: study 1 (24 worlds) and the confirmation study (24 new worlds)."""
     plt.rcParams.update({"font.family": "serif", "font.serif": ["Nimbus Roman", "Times New Roman", "STIXGeneral"], "mathtext.fontset": "stix",
-                         "font.size": 9.8, "axes.titlesize": 10.4, "axes.labelsize": 9.4, "xtick.labelsize": 8.1, "ytick.labelsize": 8.6,
+                         "font.size": 11.0, "axes.titlesize": 11.5, "axes.labelsize": 10.8, "xtick.labelsize": 9.6, "ytick.labelsize": 9.8,
                          "axes.spines.top": False, "axes.spines.right": False, "axes.linewidth": 0.6, "axes.grid": True,
                          "grid.color": "#E6E9F0", "grid.linewidth": 0.5, "axes.axisbelow": True, "pdf.fonttype": 42})
     col = {"A": "#D64545", "B": "#E0A21B", "C": "#2E9E6B", "C-obs": "#2F5D9F", "C-oracle": "#9AA5B1", "C-ver100": "#7E57C2",
            "C-ver500": "#C2185B", "R-obs": "#2F5D9F", "R-ver": "#C2185B"}
     s1 = pd.read_csv(EXPERIMENTS / "multiworld" / "sims.csv.gz")
     s1 = s1[(s1.econ == "joint") & (s1.severity == "Severe")].groupby(["seed", "arm"]).impact.mean().unstack()
-    fig, axs = plt.subplots(1, 4, figsize=(7.16, 2.05), gridspec_kw={"wspace": 0.5, "width_ratios": [1.05, 1.25, 1, 1]})
+    fig, axs = plt.subplots(1, 4, figsize=(7.16, 2.05), gridspec_kw={"wspace": 0.6, "width_ratios": [1.05, 1.25, 1, 1]})
 
     def strip(ax, tab, arms, labels, title):
         for k, a in enumerate(arms):
@@ -109,7 +109,7 @@ def figure(sv, svc, M, C):
         for ax, data in [(axs[2], 100 * (M[p] / best - 1)), (axs[3], 100 * (C[p] / bestc - 1))]:
             ax.boxplot([data], positions=[k], widths=0.6, showfliers=False, patch_artist=True,
                        boxprops=dict(facecolor=col[p], alpha=0.75, lw=0.5), medianprops=dict(color="black", lw=0.8))
-    for ax, t in [(axs[2], "(c) Study 2: expected cost"), (axs[3], "(d) Study 2: CVaR$_{95}$")]:
+    for ax, t in [(axs[2], "(c) Study 2: mean cost"), (axs[3], "(d) Study 2: CVaR$_{95}$")]:
         ax.set(xticks=range(5), title=t, ylabel="% above best policy")
         ax.set_xticklabels(pols, rotation=35, ha="right")
     for f in ("pdf", "png"):
