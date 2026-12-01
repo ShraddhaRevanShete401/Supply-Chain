@@ -276,8 +276,8 @@ mw = json.loads((E / "multiworld" / "summary.json").read_text())
 rv = json.loads((E / "real_validation" / "summary.json").read_text())
 s = slide("Pre-registered studies 1–2: 48 new synthetic networks", "Hypotheses and pass criteria committed to git BEFORE each run (commits 220b84e, 141dd62)")
 img(s, FIG / "fig_robust.png", Inches(2.2), Inches(1.4), h=Inches(2.95))
-bullets(s, [f"Study 1 (24 networks, joint parameter draws): severity rule R50 met its criterion in {100 * mw['joint']['criterion_share']:.0f} % of networks (target 80 %) → not recommended; predicted links raised severe-shock cost in most networks.",
-            f"Study 2 (24 new networks): MILP on KNOWN links beat no intervention under severe shocks in {100 * cf['H5']['cobs_cheaper_than_A']:.0f} % (cost) and {100 * cf['H5']['cobs_lower_cvar_than_A']:.0f} % (tail risk) → CONFIRMED; unverified predicted links cost more in {100 * cf['H7']['C_costlier_than_cobs']:.0f} % → REPLICATED.",
+bullets(s, [f"Study 1 (24 networks, joint parameter draws): severity rule R50 met its pre-registered criterion in {100 * mw['joint']['criterion_share']:.0f} % of networks (target 80 %); R100, reported for comparison, in {100 * json.load(open(ROOT / 'experiments' / 'effect_sizes.json'))['study1_rules']['R100']['criterion_share']:.0f} % → neither recommended; predicted links raised severe-shock cost in most networks.",
+            f"Study 2 (24 new networks): MILP on OBSERVED links beat no intervention under severe shocks in {100 * cf['H5']['cobs_cheaper_than_A']:.0f} % (cost) and {100 * cf['H5']['cobs_lower_cvar_than_A']:.0f} % (tail risk) → CONFIRMED; unverified predicted links cost more in {100 * cf['H7']['C_costlier_than_cobs']:.0f} % → REPLICATED.",
             f"Verifying top-100/500 predicted links did not help (H6), and no severity rule met the strict criterion (H8)."], y=Inches(4.5), size=15)
 
 s = slide("Pre-registered study 3: the REAL SupplyGraph network", "Catalogue links = observed; shared-plant links outside the catalogue = hidden upstream links (commit ef7f316)", synthetic=False)
@@ -293,7 +293,7 @@ s = slide("Prediction-to-action audit and managerial guidance")
 bullets(s, ["Alternate-supplier risk is under-predicted in 83 % of networks (stress-tested with ×0.5/×2 risk in the sensitivity analysis).",
             "Timing is not the bottleneck: the MILP's first expedited delivery arrives ~70 days before the first shortage.",
             "Monthly action rule (D1): no demonstrated operational benefit (cheaper than monitor-only in 54 % of networks).",
-            "Guidance: mild shock → rely on buffers; moderate → rule-based reorder; severe → recovery MILP on the VERIFIED supplier map; any time → use link prediction to decide which suppliers to verify.",
+            "Guidance: mild shock → rely on buffers; moderate → rule-based reorder (conservative; not shown better than doing nothing); severe → recovery MILP on the OBSERVED supplier map; any time → use link prediction to decide which suppliers to verify.",
             "This is guidance, not a proven policy: the combined rule cut tail cost ~23 % but missed the strict 80 % criterion."], size=19)
 
 # 19 reproducibility
@@ -316,7 +316,7 @@ bullets(s, ["Cost results rest on a synthetic generator we designed; the real-ne
 # 21 conclusion
 s = slide("Conclusion")
 bullets(s, ["Calibrated prediction makes thresholds defensible but rarely justifies supplier-level action when buffers are healthy.",
-            "Confirmed on 24 new networks: optimise recovery for severe shocks on VERIFIED supplier links (cheaper than doing nothing in 88 %, lower tail cost in 92 %).",
+            "Confirmed on 24 new networks: optimise recovery for severe shocks on OBSERVED supplier links (cheaper than doing nothing in 88 %, lower tail cost in 92 %).",
             "Use link prediction — which works on real transaction data (ROC-AUC 0.65) — to map hidden exposure, not as optimiser or forecast input.",
             "Every recommendation is traceable to a model output, an exposure calculation and a solver result — delivered in a tested, working application."], size=22)
 out = ROOT / "presentation" / "Supply_Chain_Black_Box.pptx"
