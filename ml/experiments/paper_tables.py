@@ -190,13 +190,13 @@ def stats_table():
         return ("$-$" if v < 0 else ("$+$" if sign else "")) + t
 
     ci = lambda c, d: f"[{num(c[0], d, False)}, {num(c[1], d, False)}]"  # noqa: E731
-    rows = [r"\multicolumn{7}{@{}l}{\textit{Models (difference of first minus second; bootstrap, $B$=1,000)}}\\"]
+    rows = [r"\multicolumn{6}{@{}l}{\textit{Models: first minus second; bootstrap $p$}}\\"]
     for lab, key, d in [("E1 AUC: LR$-$XGB", "ROC-AUC LR - XGB", 3), ("E1 PR-AUC: LR$-$XGB", "PR-AUC LR - XGB", 3),
-                        ("E1 ECE: raw$-$Platt", "ECE raw - Platt (XGB)", 4)]:
+                        ("E1 ECE: raw$-$Platt", "ECE raw - Platt (XGB)", 3)]:
         r = e1[key]
-        rows.append(f"{lab} & {num(r['mean'], d)} & {ci(r['ci'], d)} & -- & -- & {pf(r['p'])} & --\\\\")
-    rows.append(f"E3 AUC: XGB$-$mode & {num(e3['mean'], 3)} & {ci(e3['ci'], 3)} & -- & -- & {pf(e3['p'])} & --\\\\")
-    rows.append(r"\midrule\multicolumn{7}{@{}l}{\textit{Policies (saving in INR lakh = cost of first $-$ cost of second; Wilcoxon)}}\\")
+        rows.append(f"{lab} & {num(r['mean'], 4 if 'ECE' in lab else d)} & {ci(r['ci'], d)} & -- & -- & {pf(r['p'])}\\\\")
+    rows.append(f"E3 AUC: XGB$-$mode & {num(e3['mean'], 3)} & {ci(e3['ci'], 3)} & -- & -- & {pf(e3['p'])}\\\\")
+    rows.append(r"\midrule\multicolumn{6}{@{}l}{\textit{Policies: saving, INR lakh; Wilcoxon $p$, Holm-adjusted}}\\")
     last = None
     for r in st["scenarios"]:
         sev = r["severity"]
@@ -205,13 +205,13 @@ def stats_table():
         lab = (sab + ": " if sev != last else r"\phantom{" + sab + ": }") + r["comparison"].replace(" vs ", r" vs.\ ")
         last = sev
         rows.append(f"{lab} & {num(r['mean_saving'] / 1e5, d)} & {ci([c / 1e5 for c in r['ci']], d)} & {num(r['median'] / 1e5, d)} & "
-                    f"{100 * r['share_second_cheaper']:.0f} & {pf(r['p_raw'])} & {pf(r['p_holm'])}\\\\")
+                    f"{100 * r['share_second_cheaper']:.0f} & {pf(r['p_holm'])}\\\\")
         if sev != "Severe" and r is not st["scenarios"][-1] and st["scenarios"][st["scenarios"].index(r) + 1]["severity"] != sev:
             rows.append(r"\addlinespace[1pt]")
-    tex = (r"""\begin{table}[t]\centering\caption{Statistical tests. Models: bootstrap over suppliers (E1) or orders (E3). Policies: 500 paired replications; positive saving = \emph{second} policy cheaper; 2nd cheaper = \% of replications; Wilcoxon $p$, Holm over 9 tests.}\label{tab:stats}
-\scriptsize\setlength{\tabcolsep}{1.1pt}\begin{tabular}{@{}lrcrrrr@{}}\toprule
-Comparison & Mean & 95\,\% CI & Median & 2nd & $p$ & $p_{\mathrm{Holm}}$\\
- & & & & cheaper & & \\\midrule
+    tex = (r"""\begin{table}[t]\centering\caption{Statistical tests. Models: bootstrap over suppliers (E1) or orders (E3). Policies: 500 paired replications; positive saving = \emph{second} policy cheaper; 2nd cheaper = \% of replications; Holm over the 9 policy tests.}\label{tab:stats}
+\footnotesize\setlength{\tabcolsep}{1.4pt}\begin{tabular}{@{}lrcrrr@{}}\toprule
+Comparison & Mean & 95\,\% CI & Median & 2nd & $p$\\
+ & & & & cheaper & \\\midrule
 """ + "\n".join(rows) + r"""
 \bottomrule\end{tabular}\end{table}""")
     (OUT / "stats.tex").write_text(tex)

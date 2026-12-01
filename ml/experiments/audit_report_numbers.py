@@ -110,9 +110,12 @@ def main():
     st = json.loads((EXPERIMENTS / "statistics.json").read_text())
     tex = {n: (ROOT / "documentation" / "final_report" / "tables" / f"{n}.tex").read_text() for n in ["stats", "ablation", "sens"]}
     pf = lambda q: "$<$0.001" if q < 0.001 else f"{q:.3f}"  # noqa: E731
-    for r in st["scenarios"]:
-        tok = f"{pf(r['p_raw'])} & {pf(r['p_holm'])}"
-        rows.append((f"Table IV p/p_Holm {r['severity']} {r['comparison']}", tok, "present" if tok in tex["stats"] else "MISSING", tok in tex["stats"]))
+    pol_lines = [ln for ln in tex["stats"].splitlines() if r" vs.\ " in ln]  # policy rows, same order as statistics.json
+    for r, ln in zip(st["scenarios"], pol_lines):
+        tok = f"{100 * r['share_second_cheaper']:.0f} & {pf(r['p_holm'])}" + "\\\\"
+        ok_ = ln.rstrip().endswith(tok) and r["comparison"].split(" vs ")[0] in ln
+        rows.append((f"Table IV share / Holm p {r['severity']} {r['comparison']}", tok, "present" if ok_ else "MISSING", ok_))
+    rows.append(("Table IV has one row per policy comparison", str(len(st["scenarios"])), str(len(pol_lines)), len(pol_lines) == len(st["scenarios"])))
     sens = pd.read_csv(EXPERIMENTS / "robustness" / "sensitivity.csv")
     for _, r in sens[sens.severity == "Severe"].iterrows():
         tok = f"{r.save_C_over_A / 1e7:.2f}"

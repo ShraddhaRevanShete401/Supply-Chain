@@ -1,5 +1,22 @@
 # Final Revision Log (V3): Response to the Second Review (24B-V2, 25.8/30)
 
+## Combined final version (strongest parts of V6 and V7; no new experiments, no result changed)
+
+- **Related-work matrix restored (Table I)** in compact form, with a new PR column (pre-registered test on new networks). This is the
+  dimension that distinguishes this work. The related-work prose was shortened so the table carries the comparison.
+- **Kept from V7:** the abstract that leads with the confirmed findings, the plain-language "In words" explanations, the defined MILP
+  symbols, the larger figure text and the full-width table of pre-registered tests with its "What it means" column.
+- **Table IV (statistics):**
+  - Set in footnotesize.
+  - One p-value column (bootstrap p for model rows, Holm-adjusted Wilcoxon p for policy rows).
+  - Consistent decimals.
+- **Space recovered without losing results:**
+  - The research questions are worded more tightly.
+  - The conclusion points to the verdicts in Table II.
+  - Two figure captions are shorter.
+- **`run_all.sh`** now also re-runs the analyses of the three pre-registered studies, so the sentence "run_all.sh rebuilds every table and
+  figure" is literally true.
+
 ## Readability round (response to an independent review; no new experiments, no result changed)
 
 - **Figures:**
@@ -39,7 +56,7 @@
    - A "Two kinds of evidence" paragraph opens the Results.
    - Every result heading says "simulated" or "real data".
    - Table VII labels each study "Sim 1", "Sim 2" or "Real".
-5. **Verified at the submission commit:** 118/118 audit, 73/73 checks and 35/35 tests pass locally. A fresh anonymous clone of the public
+5. **Verified at the submission commit:** 119/119 audit, 73/73 checks and 35/35 tests pass locally. A fresh anonymous clone of the public
    repository is checked after the push.
 
 ## Earlier addition: pre-registered real-network study (study 3)

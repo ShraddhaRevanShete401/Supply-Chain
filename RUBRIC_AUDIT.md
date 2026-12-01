@@ -10,7 +10,7 @@ faculty's grade. Second-review marks (V2) are shown for reference.
 | Originality | 6 | 4.8 | Three pre-registered studies (two synthetic multi-network, one real network) that overturn, confirm and then test findings on real data; verify-then-optimise test of the value of link information | Integration of standard methods, not a new algorithm | 5.1 |
 | Achievement | 4 | 3.6 | All three priority actions executed (115,200 new simulations); audit; decision guide | Monthly rule still shows no operational benefit; two hypotheses failed | 3.75 |
 | Writing | 4 | 3.5 | Table VIII sign fixed; compact sensitivity table; verdicts table; decision guide; 6 pages including references | Dense; AI-drafted text | 3.6 |
-| Reproducibility | 4 | 3.4 | Public repository (opens signed-out); public CI re-runs data generation, E1 training, 73 checks, 118-number audit and 35 tests; fresh-clone test; exact pins; pre-registrations in git history | Full GNN pipeline not run in CI (about 1.5 h) | 3.8 |
+| Reproducibility | 4 | 3.4 | Public repository (opens signed-out); public CI re-runs data generation, E1 training, 73 checks, 119-number audit and 35 tests; fresh-clone test; exact pins; pre-registrations in git history | Full GNN pipeline not run in CI (about 1.5 h) | 3.8 |
 | Technical quality | 4 | 3.3 | 48 independently generated networks; joint parameter draws; pre-registered criteria; cluster bootstrap; CRN; Holm; real-network test with node bootstrap and degree-preserving rewiring null | Cost results synthetic; real-network test covers link recovery and propagation only | 3.8 |
 | **Total** | **30** | **25.8** | | | **about 27.6 (range 26.8 to 28.5)** |
 
